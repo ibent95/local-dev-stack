@@ -19,7 +19,7 @@ For `http://<name>.test` to open in your browser, the host OS has to resolve
 </tr>
 <tr>
 <td>**`lds hosts-sync`** (hosts file)</td>
-<td>only the names it writes (PHP folders + stack UIs)</td>
+<td>only the names it writes (PHP folders, other-stack projects, stack UIs)</td>
 <td>quick try / locked-down machines where you can't change DNS</td>
 </tr>
 </tbody>
@@ -113,8 +113,11 @@ write:
 lds hosts-sync
 ```
 
-It writes one entry per PHP project folder under `PHP_PROJECTS_PATH`, plus the
-stack web UIs / broker dashboards, grouped by category: `cache.test`, `db.test`,
+It writes one entry per PHP project folder under `PHP_PROJECTS_PATH`, one per
+Go/Rust/Node/Python/Java project (under `GO_`/`RUST_`/`NODE_`/`PYTHON_`/`JAVA_`
+`PROJECTS_PATH`) whose `.env` sets `APP_HOST` or whose compose sets
+`VIRTUAL_HOST`, plus the stack web UIs / broker dashboards, grouped by
+category: `cache.test`, `db.test`,
 `vaultwarden.test`, `auth.test` (Keycloak), `meili.test` (Meilisearch),
 `prometheus.test`, `grafana.test`, `loki.test`, `tempo.test`, `centrifugo.test`,
 `mqtt.test`, `ws.test` and the remaining tool UIs. **Re-run it whenever you add

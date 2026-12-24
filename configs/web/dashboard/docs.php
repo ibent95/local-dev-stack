@@ -37,12 +37,36 @@ function lds_plain_title($markdownLine)
     return $t;
 }
 
-/** [ '01-overview' => ['file' => '/…/01-overview.md', 'title' => 'Overview'], … ] */
-function lds_chapters($dir)
+/**
+ * Sidebar labels for the `services/<group>/` pages, per language. A group that
+ * is not listed falls back to its directory name.
+ */
+$LDS_GROUPS = array(
+    'services/platform'      => array('en' => 'Web & proxy',             'id' => 'Web & proxy'),
+    'services/databases'     => array('en' => 'Databases',               'id' => 'Database'),
+    'services/messaging'     => array('en' => 'Messaging & realtime',    'id' => 'Messaging & realtime'),
+    'services/admin-ui'      => array('en' => 'Admin UIs',               'id' => 'UI admin'),
+    'services/data-tools'    => array('en' => 'Data & project tools',    'id' => 'Tool data & project'),
+    'services/quality'       => array('en' => 'Quality & security',      'id' => 'Kualitas & keamanan'),
+    'services/identity'      => array('en' => 'Identity & secrets',      'id' => 'Identitas & rahasia'),
+    'services/observability' => array('en' => 'Observability & search',  'id' => 'Observability & pencarian'),
+    'services/apps'          => array('en' => 'Apps & utilities',        'id' => 'Aplikasi & utilitas'),
+);
+
+/**
+ * Every page under $dir, recursively.
+ *
+ * Keys are paths relative to the language root without `.md`, so a page in
+ * services/databases/mysql.md is `services/databases/mysql`. Root chapters keep
+ * their bare name (`01-overview`) and stay one flat list.
+ *
+ * [ '01-overview' => ['file' => '/…/01-overview.md', 'title' => 'Overview'], … ]
+ */
+function lds_chapters($dir, $prefix = '')
 {
     $chapters = array();
     foreach (glob($dir . '/*.md') ?: array() as $file) {
-        $base = basename($file, '.md');
+        $base  = basename($file, '.md');
         $title = $base;
         if (($fh = @fopen($file, 'r')) !== false) {
             while (($line = fgets($fh)) !== false) {
@@ -53,7 +77,10 @@ function lds_chapters($dir)
             }
             fclose($fh);
         }
-        $chapters[$base] = array('file' => $file, 'title' => $title);
+        $chapters[$prefix . $base] = array('file' => $file, 'title' => $title);
+    }
+    foreach (glob($dir . '/*', GLOB_ONLYDIR) ?: array() as $sub) {
+        $chapters += lds_chapters($sub, $prefix . basename($sub) . '/');
     }
     ksort($chapters, SORT_NATURAL);
     return $chapters;
@@ -144,14 +171,14 @@ function lds_rewrite_links($html, $lang)
             return '<a href="' . $href . '"';
         }
 
-        // ../en/xx.md / ../id/xx.md — cross-language link
-        if (preg_match('~^(?:\.\./)+(en|id)/([A-Za-z0-9][A-Za-z0-9._-]*)\.md(#.*)?$~', $href, $x)) {
+        // ../en/xx.md / ../id/services/<group>/<page>.md — cross-language link
+        if (preg_match('~^(?:\.\./)+(en|id)/((?:[A-Za-z0-9][A-Za-z0-9._-]*/)*[A-Za-z0-9][A-Za-z0-9._-]*)\.md(#.*)?$~', $href, $x)) {
             $url = 'docs.php?lang=' . $x[1] . '&doc=' . $x[2] . ($x[3] ?? '');
             return '<a href="' . $url . '"';
         }
 
-        // xx.md (or ./xx.md) — sibling chapter in the same language
-        if (preg_match('~^(?:\./)?([A-Za-z0-9][A-Za-z0-9._-]*)\.md(#.*)?$~', $href, $x)) {
+        // xx.md, ./xx.md or services/<group>/<page>.md — page of the same language
+        if (preg_match('~^(?:\./)?((?:[A-Za-z0-9][A-Za-z0-9._-]*/)*[A-Za-z0-9][A-Za-z0-9._-]*)\.md(#.*)?$~', $href, $x)) {
             $url = 'docs.php?lang=' . $lang . '&doc=' . $x[1] . ($x[2] ?? '');
             return '<a href="' . $url . '"';
         }
@@ -231,7 +258,8 @@ if ($doc !== '' && isset($docs[$doc])) {
     $mtime = @filemtime($file);
     // bump the renderer version whenever the HTML pipeline changes
     $renderer = 2;
-    $cache = sys_get_temp_dir() . '/lds-doc-' . $lang . '-' . $doc . '-' . $mtime . '-v' . $renderer . '.html';
+    $slug  = str_replace('/', '_', $doc);
+    $cache = sys_get_temp_dir() . '/lds-doc-' . $lang . '-' . $slug . '-' . $mtime . '-v' . $renderer . '.html';
 
     if (is_file($cache) && filemtime($cache) >= (int)$mtime) {
         $payload = json_decode((string)file_get_contents($cache), true);
@@ -344,6 +372,14 @@ function lds_h($s)
   }
   .side li a:hover { background:var(--card); color:var(--fg); text-decoration:none; }
   .side li a.on { background:rgba(239,68,68,.13); color:var(--fg); box-shadow:inset 2px 0 0 var(--accent); }
+  .side .rail-services { margin-top:26px; }
+  .side .side-group {
+    font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:#5b6875;
+    margin:14px 0 5px 9px; font-weight:600;
+  }
+  .side ul.svc { list-style:none; margin:0 0 4px; padding:0; }
+  .side ul.svc li a { padding:5px 9px 5px 18px; font-size:13px; }
+  .side ul.svc li a::before { content:'·'; font-size:14px; width:10px; }
   .toc ol { list-style:none; margin:0; padding:0; }
   .toc li a { display:block; font-size:12.5px; color:var(--muted); padding:4px 8px; border-left:2px solid transparent; }
   .toc li.lv3 a { padding-left:20px; font-size:12px; }
@@ -437,9 +473,31 @@ function lds_h($s)
 <div class="layout">
 
   <aside class="side">
-    <p class="rail-title">Chapters</p>
+    <?php
+      // Root chapters stay one numbered list; `services/<group>/<page>` pages
+      // get their own group block so every service is reachable in one click.
+      $rootChapters  = array();
+      $serviceGroups = array();
+      foreach ($chapters as $key => $info) {
+          if (strpos($key, '/') === false) {
+              $rootChapters[$key] = $info;
+              continue;
+          }
+          $parts = explode('/', $key);
+          $group = $parts[0] . '/' . (isset($parts[1]) ? $parts[1] : '');
+          $serviceGroups[$group][$key] = $info;
+      }
+      $groupLabel = function ($group) use ($LDS_GROUPS, $lang) {
+          if (isset($LDS_GROUPS[$group][$lang])) {
+              return $LDS_GROUPS[$group][$lang];
+          }
+          $name = substr($group, strpos($group, '/') + 1);
+          return ucfirst(str_replace('-', ' ', $name));
+      };
+    ?>
+    <p class="rail-title"><?= $lang === 'id' ? 'Panduan' : 'Guide' ?></p>
     <ol>
-      <?php foreach ($chapters as $key => $info): ?>
+      <?php foreach ($rootChapters as $key => $info): ?>
         <li>
           <a class="<?= $key === $doc ? 'on' : '' ?>"
              href="<?= lds_h($self(array('lang' => $lang, 'doc' => $key))) ?>"><?= lds_h($info['title']) ?></a>
@@ -449,6 +507,21 @@ function lds_h($s)
         <li class="empty">No chapters found<?= $docsRoot === null ? ' — docs are not mounted into this container' : '' ?>.</li>
       <?php endif; ?>
     </ol>
+
+    <?php if ($serviceGroups !== array()): ?>
+      <p class="rail-title rail-services"><?= $lang === 'id' ? 'Layanan' : 'Services' ?></p>
+      <?php foreach ($serviceGroups as $group => $pages): ?>
+        <p class="side-group"><?= lds_h($groupLabel($group)) ?></p>
+        <ul class="svc">
+          <?php foreach ($pages as $key => $info): ?>
+            <li>
+              <a class="<?= $key === $doc ? 'on' : '' ?>"
+                 href="<?= lds_h($self(array('lang' => $lang, 'doc' => $key))) ?>"><?= lds_h($info['title']) ?></a>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endforeach; ?>
+    <?php endif; ?>
   </aside>
 
   <main>

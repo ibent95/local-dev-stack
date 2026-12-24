@@ -7,8 +7,12 @@ pernah mengubah berkas milik `local-dev-stack`.
    ```bash
    cp -r templates/svc-template-go  D:/projects/Golang/orders
    ```
-2. **Beri nama** — set `APP_HOST` di `.env` di samping berkas compose, mis.
-   `APP_HOST=orders.test`.
+2. **Beri nama** — setiap template membawa `.env.example`; `lds new`
+   menyalinnya ke `.env` (compose otomatis membacanya) lalu mengisi
+   `APP_HOST=<name>.test` + `TZ`. Ubah `.env`, atau beri host:
+   `lds new web-laravel shop shop.test`. `.env` yang sudah ada di template
+   (env aplikasi Laravel) tetap dipertahankan — hanya kunci yang belum ada
+   yang ditambahkan.
 3. **Jalankan:** `docker compose up -d` → `http://orders.test`.
 
 **Tidak perlu halaman `public/`/index.** Itu hanya untuk berkas PHP biasa di
@@ -25,4 +29,6 @@ biarkan `./lds.sh up proxy` berjalan. Template sudah gabung `lds-network` dan se
 `VIRTUAL_HOST`.
 
 > Tidak ingin ubah DNS sistem? `lds hosts-sync` (admin/sudo) menulis entri hosts
-> per-proyek — tapi jalankan ulang tiap proyek baru (tanpa wildcard).
+> per-proyek untuk folder PHP dan proyek Go/Rust/Node/Python/Java yang men-set
+> `APP_HOST`/`VIRTUAL_HOST` — tapi jalankan ulang tiap proyek baru (tanpa
+> wildcard).

@@ -10,6 +10,15 @@ Two naming axes:
 - **Native vs framework** — language templates use the language's **native** web
   tech; frameworks are **separate** templates named after the framework.
 
+**Web baseline:** `web-template-rust` is the reference for the shared web UI
+pattern — a controller-rendered page, SCSS compiled to CSS at build time, one
+small vanilla-JS file and a health endpoint. It also demonstrates request and
+response contracts and a generated controller → service → repository → model
+module, plus selectable SQL/MongoDB, file/database/Redis cache, APP_ENV-aware
+logging, an in-memory write rate limiter, Prometheus `/metrics` and local/S3
+storage.
+Other web templates can adopt this structure later.
+
 ### APIs (`svc-`, return JSON)
 
 <table>
@@ -195,7 +204,7 @@ Two naming axes:
 </tr>
 <tr>
 <td>`web-template-rust`</td>
-<td>Rust — axum (HTML)</td>
+<td>Rust — Actix Web 4 + askama + SCSS (baseline)</td>
 <td>cargo-watch</td>
 <td>http://web-template-rust.test</td>
 <td>included</td>
@@ -316,11 +325,11 @@ Two naming axes:
 </table>
 
 `go`, `node`, `python`, `java` are **native** (Go `net/http`, Node `http`,
-Python `http.server`, Java Servlet; Rust uses axum as it has no stdlib HTTP
-server). Frameworks (separate templates): `springboot`, `micronaut`, `quarkus`,
-`vaadin` (Java) · `express` (Node) · `flask`, `fastapi`, `django` (Python) ·
-`laravel`, `symfony`, `slim`, `webman`, `codeigniter`, `cakephp` (PHP) ·
-`angular`, `react` (SPA).
+Python `http.server`, Java Servlet; Rust uses Actix Web 4 / axum as it has no
+stdlib HTTP server). Frameworks (separate templates): `springboot`,
+`micronaut`, `quarkus`, `vaadin` (Java) · `express` (Node) · `flask`, `fastapi`,
+`django` (Python) · `laravel`, `symfony`, `slim`, `webman`, `codeigniter`,
+`cakephp` (PHP) · `angular`, `react` (SPA).
 
 - **Code included** — run and go.
 - **Scaffolded** — the folder is just the container + proxy wiring; the real
@@ -366,6 +375,11 @@ uses `JOBS_PROJECTS_PATH`.
 <td>`/app/job`</td>
 </tr>
 <tr>
+<td>`cron-template-rust`</td>
+<td>Rust (compiled → binary)</td>
+<td>`/app/job`</td>
+</tr>
+<tr>
 <td>`cron-template-php`</td>
 <td>PHP (CLI)</td>
 <td>`php /app/job.php`</td>
@@ -379,6 +393,20 @@ Every template is a **separate, standalone project** with its own
 `docker-compose.yml` and its own proxy entry (`VIRTUAL_HOST`). Start/stop one
 without affecting the others. Service config (nginx, supervisord, …) lives in
 each template's **`configs/`** folder, mirroring the stack's own layout.
+Laravel-shaped templates split that further: **`config/`** holds the
+declarative settings and **`bootstrap/`** the runtime wiring
+(`web-template-laravel` → `config/*.php` + `bootstrap/app.php`,
+`web-template-rust` → `config/*.rs` + the `bootstrap/*` factories).
+The native templates (`go`, `node`, `python`, `java`, `rust` — web and svc)
+share that layout: `config/` (env vars read and validated), `bootstrap/`
+(factories and routes), `src/commands/` (the composition root), and `static/`
+served from `/static` with `static/images/` for pictures. `src/shared/` holds
+the cross-cutting services behind one `utility()` accessor (response envelope,
+logging, UUID/random code, HTTP client) - the native counterpart of the Laravel
+service boilerplate's `utility()` helper. Java keeps the Maven
+source root (`src/main/java/com/example/`) and a WAR has no CLI, so there
+`bootstrap/Routes.java` is the composition root. Framework templates keep their
+own conventions.
 
 ## How routing works
 
@@ -412,7 +440,8 @@ docker compose up -d                  # -> http://svc-template-go.test
 ## Turn a template into a real project
 
 1. Copy the folder into the matching place, e.g. `D:\projects\Golang\orders`.
-2. Set `APP_HOST` (e.g. `orders.test`) in a `.env` next to the compose file.
+2. Copy `.env.example` → `.env` (or scaffold with `lds new`, which does it)
+   and set `APP_HOST` (e.g. `orders.test`).
 3. `docker compose up -d` → `http://orders.test`.
 
 You **never edit `local-dev-stack`'s own files** and you **don't add a

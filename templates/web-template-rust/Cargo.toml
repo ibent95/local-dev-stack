@@ -1,8 +1,89 @@
 [package]
-name = "rust"
+name = "web-template-rust"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+build = "framework/build.rs"
+
+# CLI/composition root - `cargo run` serves; `cargo run -- make ...` scaffolds.
+[[bin]]
+name = "server"
+path = "framework/main.rs"
+
+[lib]
+name = "app"
+path = "src/lib.rs"
 
 [dependencies]
-axum = "0.7"
-tokio = { version = "1", features = ["full"] }
+# HTTP framework + static files.
+actix-files = "0.7"
+actix-web = "4"
+# Compile-time Jinja-like templates (auto-escaped HTML, no runtime parsing).
+askama = "0.16"
+# CLI (`serve`, `watch`, `make controller reports`, ...).
+clap = { version = "4", features = ["derive"] }
+# .env loading and request logging.
+dotenvy = "0.15"
+env_logger = "0.11"
+log = "0.4"
+# Optional local authentication, Keycloak OIDC, and LDAP connections.
+auth-framework = { version = "=0.6.0-rc348", default-features = false }
+openidconnect = { version = "=4.1.0", default-features = false }
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider", "json"] }
+subtle = "2.6"
+ldap3 = { version = "0.12.1", default-features = false, features = ["tls-rustls-ring"] }
+# SQL and MongoDB drivers are selected by configuration.
+sea-orm = { version = "2.0", features = [
+  "sqlx-sqlite",
+  "sqlx-postgres",
+  "sqlx-mysql",
+  "runtime-tokio-rustls",
+  "macros",
+] }
+mongodb = "3.10.2"
+# SQL migrations (`cargo run -- migrate`) through SQLx for the SQL drivers.
+sqlx = { version = "0.9", default-features = false, features = [
+  "runtime-tokio",
+  "tls-rustls-ring-native-roots",
+  "sqlite",
+  "postgres",
+  "mysql",
+  "migrate",
+  "macros",
+] }
+# Shared cache, Redis and filesystem/S3 services.
+redis = { version = "1.7", default-features = false, features = [
+  "connection-manager",
+  "tokio-rustls-comp",
+] }
+opendal = { version = "=0.58.2", default-features = false, features = [
+  "executors-tokio",
+  "services-fs",
+  "services-s3",
+] }
+opendal-http-transport-reqwest = { version = "=0.58.2", default-features = false, features = ["rustls-no-provider"] }
+# Use ring as the application's explicit Rustls provider.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+percent-encoding = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+# Decode Keycloak access-token payloads for realm roles.
+base64 = "0.22"
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+# Encode the `/?name=` redirect used by the Post/Redirect/Get demo.
+serde_urlencoded = "0.7"
+url = "2"
+# Random UUIDs and codes for the shared utility service.
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+# Generate an untrusted certificate for LDAP TLS verification tests.
+rcgen = { version = "=0.14.12", default-features = false, features = ["ring", "pem"] }
+# Generate ephemeral signing keys for the isolated OIDC provider tests.
+rand = "0.8"
+rsa = "0.9"
+
+[build-dependencies]
+# SCSS -> CSS at build time, so the template needs no Node or Sass binary.
+grass = { version = "0.13", default-features = false }

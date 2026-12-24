@@ -22,11 +22,12 @@ case "$cmd" in
     sub="${1:-}"; shift 2>/dev/null || true
     case "$sub" in
       semgrep)    exec "$ROOT/scripts/run/semgrep.sh" "$@" ;;
+      sherlock)   exec bash "$ROOT/scripts/run/sherlock.sh" "$@" ;;
       trivy)      exec "$ROOT/scripts/run/trivy.sh" "$@" ;;
       sonar)      exec "$ROOT/scripts/run/sonar.sh" "$@" ;;
       crg)        exec "$ROOT/scripts/run/crg.sh" "$@" ;;
       playwright) exec "$ROOT/scripts/run/playwright.sh" "$@" ;;
-      *) echo "usage: lds tools <semgrep [path|clear] | trivy [path|clear] | trivy image <name> | sonar [path|token|reset] [key] | crg <path> [name] | playwright <init|run|codegen|ui|shell|report>>"; exit 1 ;;
+      *) echo "usage: lds tools <semgrep [path|clear] | sherlock <username> [options...] | trivy [path|clear] | trivy image <name> | sonar [path|token|reset] [key] | crg <path> [name] | playwright <init|run|codegen|ui|shell|report>>"; exit 1 ;;
     esac ;;
   headlessx)
     sub="${1:-}"; shift 2>/dev/null || true
@@ -113,9 +114,9 @@ local-dev-stack — usage: ./lds.sh <command> [args]
  kafka <sub>                    topics | connect-plugin [--generic|--debezium] <name>
                                   | register-connectors | init (topics + connectors)
  db <sub>                       init [mysql|postgres|mongo|all] | seed (DBX connections)
- tools <sub>                    semgrep [path|clear] | trivy [path|clear] | trivy image <name>
+ tools <sub>                    semgrep [path|clear] | sherlock <username> [options...] | trivy [path|clear] | trivy image <name>
                                   | sonar [path|token|reset] [key] | crg <path> [name] | playwright <init|run|codegen|ui|shell|report> (alias)
-                                  (scan; view at semgrep.test / trivy.test / sonarqube.test / crg.test via the matching `up`)
+                                  (view at sherlock.test / semgrep.test / trivy.test / sonarqube.test / crg.test via the matching `up`)
  headlessx <sub>                init | update (clone/refresh the HeadlessX source checkout
                                   used to build the headlessx profile)
  openvas <sub>                  start | stop | restart | logs | ps | pull — OpenVAS/Greenbone

@@ -12,7 +12,34 @@ tsx watch hot-reload, routed at `http://svc-template-node.test`. Returns JSON.
 docker compose up -d              # http://svc-template-node.test
 ```
 
-Edit `src/index.ts` — tsx restarts on save.
+Edit `src/`, `config/` or `bootstrap/` — tsx restarts on save.
+
+## Layout
+
+```
+config/            declarative settings - env vars read and validated here
+  env.ts           shared env readers and validators
+  app.ts           BIND_ADDR, PORT, LOG_LEVEL
+  database.ts      DATABASE_URL: optional, validated URL
+  index.ts         re-exports the modules above
+bootstrap/         factories called by src/commands/serve.ts
+  routes.ts        static files, /health and the JSON controller
+  server.ts        bind the validated address and serve
+src/
+  commands/        serve
+  controllers/     HTTP handlers (JSON root + health)
+  index.ts         entry point
+static/            files served from /static (images/)
+```
+
+`config/` never opens a connection: it turns env vars into typed values and
+exits with the failing variable name when one is invalid.
+
+## Build check
+
+```bash
+docker run --rm -v "$(cygpath -m "$PWD")":/app -w /app lds/node-dev:26.3 sh -c "npm install && npx tsc --noEmit"
+```
 
 ## Backing services
 

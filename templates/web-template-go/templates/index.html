@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>web-template-go</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <h1>web-template-go</h1>
+  <p>Hello from a Go server-rendered page (html/template).</p>
+  <p>Host: <code>{{.Host}}</code></p>
+  {{if .SignedIn}}
+  <p>Signed in as <strong>{{.UserName}}</strong>.</p>
+  <form method="post" action="/auth/logout">
+    <input type="hidden" name="token" value="{{.LogoutToken}}">
+    <button type="submit">Sign out</button>
+  </form>
+  {{else if .AuthEnabled}}
+  <p><a href="/auth/login">Sign in with Keycloak</a></p>
+  {{end}}
+</body>
+</html>

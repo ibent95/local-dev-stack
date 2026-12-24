@@ -69,23 +69,35 @@ REM Rewrite template identifier -> project name across all copied files.
 powershell -NoProfile -Command "Get-ChildItem -LiteralPath '%DEST%' -Recurse -File | ForEach-Object { $c = Get-Content -LiteralPath $_.FullName -Raw; if ($c -match [regex]::Escape('%TPL%')) { ($c -replace [regex]::Escape('%TPL%'), '%NAME%') | Set-Content -LiteralPath $_.FullName -NoNewline } }"
 
 REM Cron projects vendor the supercronic binary (no network at build/deploy).
-REM Only for actual cron jobs (shell/python/node/go/php), NOT for ETL data projects.
+REM Only for actual cron jobs (shell/python/node/go/php/rust), NOT for ETL data projects.
 if /I "%ROLE%"=="cron" if not "%TECH%"=="hop" if not "%TECH%"=="pdi" (
   if not exist "%DEST%\bin" mkdir "%DEST%\bin"
   copy /y "assets\supersonic\v0.2.46\supercronic-linux-amd64" "%DEST%\bin\supercronic" >nul
 )
 
-REM Custom host? compose auto-loads .env in the project dir.
-if /I not "%HOST%"=="%NAME%.test" (
+REM Every runnable project gets its own .env: seeded from the template's
+REM .env.example (APP_HOST already renamed with the project), then the keys
+REM this scaffold manages are filled in. A .env the template ships itself
+REM (Laravel's app env) is kept. Data-only templates
+REM (hop/pdi/superset/powerbi/metabase/grafana) have no compose and no .env.
+if exist "%DEST%\docker-compose.yml" (
+  if not exist "%DEST%\.env" if exist "%DEST%\.env.example" copy /y "%DEST%\.env.example" "%DEST%\.env" >nul
+  if not exist "%DEST%\.env" type nul > "%DEST%\.env"
   if "%TZ%"=="" set "TZ=Asia/Jakarta"
-  > "%DEST%\.env" echo APP_HOST=%HOST%
-  >> "%DEST%\.env" echo TZ=!TZ!
+  findstr /c:"VIRTUAL_HOST" "%DEST%\docker-compose.yml" >nul 2>&1
+  if not errorlevel 1 (
+    findstr /b /c:"APP_HOST=" "%DEST%\.env" >nul 2>&1
+    if errorlevel 1 (>> "%DEST%\.env" echo APP_HOST=%HOST%)
+    if /I not "%HOST%"=="%NAME%.test" powershell -NoProfile -Command "$p='%DEST%\.env'; $l=@(Get-Content -LiteralPath $p); $l=$l -replace '^APP_HOST=.*$','APP_HOST=%HOST%'; [IO.File]::WriteAllLines($p,$l)"
+  )
+  findstr /b /c:"TZ=" "%DEST%\.env" >nul 2>&1
+  if errorlevel 1 (>> "%DEST%\.env" echo TZ=!TZ!)
 )
 
 echo Scaffolded %TPL% -^> %DEST%
 echo Next:
 echo   cd "%DEST%" ^&^& lds app start
-findstr /c:"VIRTUAL_HOST" "%DEST%\docker-compose.yml" >nul 2>&1 && (echo   -^> http://%HOST%) || (echo   ^(no web URL - scheduled/worker service; watch it with: lds app logs^))
+if not exist "%DEST%\docker-compose.yml" (echo   ^(data-only project - no compose/service; open it with the matching tool^)) else findstr /c:"VIRTUAL_HOST" "%DEST%\docker-compose.yml" >nul 2>&1 && (echo   -^> http://%HOST%) || (echo   ^(no web URL - scheduled/worker service; watch it with: lds app logs^))
 goto end
 
 :pathvar
@@ -126,7 +138,7 @@ echo   type: php ^| ^<tech^> ^| ^<role^>-^<tech^>   (role = svc^|web^|cron; bare
 echo   tech: go rust node python java express flask fastapi django
 echo         laravel symfony slim webman codeigniter cakephp
 echo         springboot micronaut quarkus vaadin angular react
-echo   cron (scheduled job): cron-shell cron-python cron-node cron-go cron-php
+echo   cron (scheduled job): cron-shell cron-python cron-node cron-go cron-php cron-rust
 echo   cron-hop cron-pdi (ETL jobs)
 echo   web-superset web-powerbi web-metabase web-grafana (BI dashboards)
 echo Examples:

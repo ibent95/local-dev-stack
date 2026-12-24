@@ -1,7 +1,7 @@
 # LOCAL dev image (lds/docker-compose). Builds via the shared lds/go-dev base.
 # Go is compiled, so there's no live-edit — `lds app restart` rebuilds.
 # supercronic comes from the lds/go-dev base (copied into the alpine runtime).
-FROM lds/go-dev:1.25 AS build
+FROM lds/go-dev:1.26 AS build
 WORKDIR /src
 COPY go.mod ./
 COPY job.go ./

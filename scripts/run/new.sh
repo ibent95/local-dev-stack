@@ -30,7 +30,7 @@ Usage: lds new <type> <name> [host]
                 laravel symfony slim webman codeigniter cakephp
                 springboot micronaut quarkus vaadin angular react
           cron (scheduled job; lands in the tech's path — cron-shell -> JOBS_PROJECTS_PATH):
-                cron-shell cron-python cron-node cron-go cron-php  (bare 'cron' = shell)
+                cron-shell cron-python cron-node cron-go cron-php cron-rust  (bare 'cron' = shell)
                 cron-hop cron-pdi           (ETL jobs → HOP_PROJECTS_PATH)
                 web-superset web-powerbi web-metabase web-grafana (BI dashboards)
   <name>  project folder name (also the *.test hostname for web/svc)
@@ -41,6 +41,7 @@ Examples:
   lds new svc-python rates
   lds new web-laravel shop shop.test
   lds new cron-python nightly-report
+  lds new cron-rust nightly-report
   lds new cron-hop my-etl-project
   lds new cron-pdi my-pdi-project
   lds new web-superset my-bi-dashboard
@@ -119,9 +120,14 @@ mkdir -p "$(dirname "$dest")"
 cp -r "$src" "$dest"
 
 # Rewrite the template identifier (name/container_name/APP_HOST default) -> project.
-grep -rl "$tpl" "$dest" 2>/dev/null | while IFS= read -r f; do
+# Data-only templates (hop/pdi/superset/powerbi/metabase/grafana) never mention
+# the template id, so a no-match scan must not trip `set -e`/pipefail.
+rlist="$(mktemp)"
+grep -rl "$tpl" "$dest" 2>/dev/null > "$rlist" || true
+while IFS= read -r f; do
   sed -i "s/$tpl/$name/g" "$f"
-done
+done < "$rlist"
+rm -f "$rlist"
 
 # Cron projects vendor the supercronic binary (no network at build/deploy).
 # Copied AFTER the rename above so it's never touched by sed.
@@ -131,15 +137,37 @@ if [ "$role" = "cron" ] && [ "$tech" != "hop" ] && [ "$tech" != "pdi" ]; then
   cp "$ROOT/assets/supersonic/v0.2.46/supercronic-linux-amd64" "$dest/bin/supercronic"
 fi
 
-# Custom host? compose auto-loads .env in the project dir.
-if [ "$host" != "$name.test" ]; then
-  printf 'APP_HOST=%s\nTZ=%s\n' "$host" "${TZ:-Asia/Jakarta}" > "$dest/.env"
+# Every runnable project gets its own .env: seeded from the template's
+# .env.example (whose APP_HOST was renamed with the project already), then
+# the keys this scaffold manages are filled in. A .env the template ships
+# itself (Laravel's app env) is kept. Data-only templates
+# (hop/pdi/superset/powerbi/metabase/grafana) have no compose and no .env.
+if [ -f "$dest/docker-compose.yml" ]; then
+  envf="$dest/.env"
+  tz="${TZ:-Asia/Jakarta}"
+  if [ ! -f "$envf" ] && [ -f "$dest/.env.example" ]; then
+    cp "$dest/.env.example" "$envf"
+  fi
+  [ -f "$envf" ] || : > "$envf"
+  # Only web/svc templates route a host; cron jobs just get TZ.
+  if grep -q 'VIRTUAL_HOST' "$dest/docker-compose.yml"; then
+    if grep -q '^APP_HOST=' "$envf"; then
+      if [ "$host" != "$name.test" ]; then
+        sed -i "s|^APP_HOST=[^[:space:]]*|APP_HOST=$host|" "$envf"
+      fi
+    else
+      printf 'APP_HOST=%s\n' "$host" >> "$envf"
+    fi
+  fi
+  grep -q '^TZ=' "$envf" || printf 'TZ=%s\n' "$tz" >> "$envf"
 fi
 
 echo "Scaffolded $tpl -> $dest"
 echo "Next:"
 echo "  cd \"$dest\" && lds app start"
-if grep -q "VIRTUAL_HOST" "$dest/docker-compose.yml" 2>/dev/null; then
+if [ ! -f "$dest/docker-compose.yml" ]; then
+  echo "  (data-only project — no compose/service; open it with the matching tool)"
+elif grep -q "VIRTUAL_HOST" "$dest/docker-compose.yml" 2>/dev/null; then
   echo "  -> http://$host"
 else
   echo "  (no web URL — scheduled/worker service; watch it with: lds app logs)"

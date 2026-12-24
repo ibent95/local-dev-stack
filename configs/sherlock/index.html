@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sherlock · LDS</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <p class="eyebrow">LOCAL DEV STACK · OSINT</p>
+        <h1>Sherlock <span>username search</span></h1>
+      </div>
+      <a class="back" href="//localhost/">LDS dashboard</a>
+    </header>
+    <p class="intro">Find public profiles across social networks with the official Sherlock CLI.</p>
+    <p class="notice">A search sends the username to external websites. Matches can be inaccurate; verify them before drawing conclusions.</p>
+
+    <section class="panel" aria-labelledby="search-title">
+      <h2 id="search-title">New search</h2>
+      <form id="search-form">
+        <label for="username">Username</label>
+        <input id="username" name="username" required maxlength="64"
+               pattern="[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}"
+               placeholder="username" autocomplete="off">
+        <label for="sites">Sites <span class="muted">(optional, comma-separated)</span></label>
+        <input id="sites" name="sites" placeholder="GitHub, Reddit" autocomplete="off">
+        <p class="hint">Leave sites empty to search Sherlock's default list. One web search runs at a time.</p>
+        <button id="submit" type="submit">Search</button>
+      </form>
+      <p id="error" class="error" role="alert" hidden></p>
+      <noscript>JavaScript is required to start and view searches.</noscript>
+    </section>
+
+    <div class="grid">
+      <section class="panel" aria-labelledby="results-title">
+        <div class="section-head">
+          <h2 id="results-title">Results</h2>
+          <span id="status" class="badge">No search selected</span>
+        </div>
+        <p id="summary" class="muted">Start a search or select one from the history.</p>
+        <div id="downloads" class="downloads" hidden>
+          <a id="download-txt">Download TXT</a>
+          <a id="download-csv">Download CSV</a>
+        </div>
+        <div class="table-wrap">
+          <table id="results" hidden>
+            <thead><tr><th>Site</th><th>Public profile</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <details id="output-panel">
+          <summary>Search output</summary>
+          <pre id="output"></pre>
+        </details>
+      </section>
+      <section class="panel" aria-labelledby="history-title">
+        <h2 id="history-title">Recent searches</h2>
+        <p class="hint">Web searches and reports remain in <code>data/sherlock/jobs/</code>.</p>
+        <div id="history" class="history"></div>
+      </section>
+    </div>
+    <p class="footer">CLI: <code>lds tools sherlock &lt;username&gt;</code> · This local interface has no login.</p>
+  </main>
+</body>
+</html>

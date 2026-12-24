@@ -1,0 +1,39 @@
+use actix_web::{get, web, HttpResponse};
+use askama::Template;
+
+use crate::error::AppError;
+use crate::requests::{{name}}_request::{{NamePascal}}Request;
+use crate::responses::{{name}}_response::{{NamePascal}}Response;
+use crate::services::{{name}}_service;
+use crate::state::AppState;
+
+#[derive(Template)]
+#[template(path = "{{name}}.html")]
+struct {{NamePascal}}Page {
+    hostname: String,
+}
+
+#[get("/{{name}}")]
+pub async fn index(state: web::Data<AppState>) -> Result<HttpResponse, AppError> {
+    let page = {{NamePascal}}Page {
+        hostname: state.hostname.clone(),
+    };
+    Ok(HttpResponse::Ok()
+        .content_type("text/html; charset=utf-8")
+        .body(page.render()?))
+}
+
+#[get("/{{name}}/{id}")]
+pub async fn show(
+    state: web::Data<AppState>,
+    request: web::Path<{{NamePascal}}Request>,
+) -> Result<HttpResponse, AppError> {
+    let request = request.into_inner();
+    request.validate()?;
+    let model = {{name}}_service::find_by_id(&state.db, request.id).await?;
+    let response = {{NamePascal}}Response {
+        id: model.id,
+        name: model.name,
+    };
+    Ok(HttpResponse::Ok().json(response))
+}

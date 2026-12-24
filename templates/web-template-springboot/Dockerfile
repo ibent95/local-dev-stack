@@ -1,7 +1,7 @@
 # =============================================================================
 # Spring Boot — dev (spring-boot:run + devtools) from lds/java-dev.
 # =============================================================================
-FROM lds/java-dev:21
+FROM lds/java-dev:25 AS dev
 WORKDIR /app
 COPY pom.xml ./
 RUN mvn -q -B dependency:go-offline || true

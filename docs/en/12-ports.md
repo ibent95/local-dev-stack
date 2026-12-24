@@ -75,6 +75,12 @@ anything else on your machine. Each one is set by a `*_HOST_PORT` variable in
 </tr>
 <tr>
 <td></td>
+<td>Cassandra (CQL)</td>
+<td><code>localhost:4413</code></td>
+<td><code>cassandra:9042</code></td>
+</tr>
+<tr>
+<td></td>
 <td>RabbitMQ (AMQP)</td>
 <td><code>localhost:4410</code></td>
 <td><code>rabbitmq:5672</code></td>
@@ -174,7 +180,7 @@ anything else on your machine. Each one is set by a `*_HOST_PORT` variable in
 </tr>
 <tr>
 <td colspan="4">
-    <b>Admin tools</b> <code>4500–4548</code>
+    <b>Admin tools</b> <code>4500–4550</code>
 </td>
 </tr>
 <tr>
@@ -229,6 +235,12 @@ anything else on your machine. Each one is set by a `*_HOST_PORT` variable in
 <td>Semgrep viewer</td>
 <td><code>localhost:4505</code> (<code>semgrep.test</code>)</td>
 <td><code>semgrep:8080</code></td>
+</tr>
+<tr>
+<td></td>
+<td>Sherlock</td>
+<td><code>localhost:4550</code> (<code>sherlock.test</code>)</td>
+<td><code>sherlock:8080</code></td>
 </tr>
 <tr>
 <td></td>

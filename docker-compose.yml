@@ -14,8 +14,8 @@
 # admin UIs → data tools → web utilities → LDS apps → … → realtime brokers →
 # Kafka (heaviest, off by default).
 # Profiles: proxy | php | mysql | mariadb | mssql | oracle | postgres | mongo | redis | valkey | memcached |
-#           phpcacheadmin | dbx | drawdb | hop | superset | metabase | hoppscotch | plane |
-#           semgrep | zap | trivy | crg |
+#           cassandra | phpcacheadmin | dbx | drawdb | hop | superset | metabase | hoppscotch | plane |
+#           semgrep | sherlock | zap | trivy | crg |
 #           vaultwarden | mail | penpot | instatic | analytics | tasks | wiki |
 #           soketi | centrifugo | mqtt | kafka | openwa | rustfs | headlessx |
 #           playwright | erpnext | duckdb | trino | hive-metastore |
@@ -23,11 +23,11 @@
 #           monitoring | all
 #
 # Host port layout (all in the 44xx-45xx block):
-#   4400-4419  Databases      (MySQL, MariaDB, MSSQL, Oracle, Postgres, Mongo, Redis, Valkey, Memcached)
+#   4400-4419  Databases      (MySQL, MariaDB, MSSQL, Oracle, Postgres, Mongo, Redis, Valkey, Memcached, Cassandra)
 #   4420-4439  Kafka          (Broker, Schema Registry, Connect, UI)
 #   4440-4449  Realtime       (Soketi, Centrifugo, Mosquitto, MQTTX)
 #   4450-4459  Query engines  (DuckDB, Trino)
-#   4545-4549  Search & identity (Meilisearch :4545, Keycloak :4546) +
+#   4545-4550  Search & identity (Meilisearch :4545, Keycloak :4546, Sherlock :4550) +
 #              observability UIs (Loki :4547, Tempo :4548); cAdvisor :4534,
 #              OTLP 4317/4318 published on loopback for host-run apps.
 #   4500-4543  Web UIs & apps (phpCacheAdmin, DBX, DrawDB, Hop, Superset, Metabase, Hoppscotch,
@@ -294,6 +294,34 @@ services:
     mem_limit: ${MYSQL_MEM_LIMIT:-1g}
     networks: [lds-network]
 
+  # mysqld_exporter - Prometheus metrics for MySQL (profile: mysql, all)
+  mysqld-exporter:
+    image: percona/mysqld_exporter:0.18.0
+    container_name: lds-mysqld-exporter
+    profiles: [mysql, all]
+    restart: *restart
+    <<: *dns
+    command:
+      - --collector.global_status=on
+      - --collector.engine.condition=off
+      - --collector.info_schema.processlist=on
+      - --collector.info_schema.tables=on
+      - --collector.info_schema.tables_stats=on
+      - --collector.info_schema.trx=on
+      - --collector.info_schema.innodb_metrics=on
+      - --collector.info_schema.innodb_cmpmem=on
+      - --collector.perf_schema.table_io_waits=on
+      - --collector.perf_schema.table_lock_waits=on
+      - --collector.perf_schema.events_waits=on
+    environment:
+      MYSQL_USER: ${MYSQL_USER:-app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-app}
+      MYSQL_HOST: lds-mysql
+      MYSQL_PORT: "3306"
+    expose:
+      - "9104"
+    networks: [lds-network]
+
   # ===========================================================================
   # MariaDB  (profile: mariadb, all)
   #   Drop-in MySQL-compatible fork, hardened DHI image. utf8mb4 server defaults.
@@ -494,6 +522,19 @@ services:
     mem_limit: ${POSTGRES_MEM_LIMIT:-512m}
     networks: [lds-network]
 
+  # postgres_exporter - Prometheus metrics for PostgreSQL (profile: postgres, all)
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: lds-postgres-exporter
+    profiles: [postgres, all]
+    restart: *restart
+    <<: *dns
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@lds-postgres:5432/${POSTGRES_DB:-app}?sslmode=disable"
+    expose:
+      - "9187"
+    networks: [lds-network]
+
   # ===========================================================================
   # MongoDB  (profile: mongo, all)
   #   Single-node REPLICA SET (rs0) so change streams / Debezium CDC work, WITH
@@ -560,6 +601,19 @@ services:
       retries: 10
     networks: [lds-network]
 
+  # redis_exporter - Prometheus metrics for Redis (profile: redis, all)
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.73.0
+    container_name: lds-redis-exporter
+    profiles: [redis, all]
+    restart: *restart
+    <<: *dns
+    command:
+      - --redis.addr=lds-redis:6379
+    expose:
+      - "9121"
+    networks: [lds-network]
+
   # ===========================================================================
   # Valkey  (profile: valkey, penpot, all)
   #   Redis-compatible cache/data store. Persisted via appendonly on host bind.
@@ -605,6 +659,69 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    networks: [lds-network]
+
+  # memcached_exporter - Prometheus metrics for Memcached (profile: memcached, all)
+  memcached-exporter:
+    image: prom/memcached-exporter:v0.13.0
+    container_name: lds-memcached-exporter
+    profiles: [memcached, all]
+    restart: *restart
+    <<: *dns
+    command:
+      - --cache.uri=lds-memcached:11211
+    expose:
+      - "9150"
+    networks: [lds-network]
+
+  # Valkey exporter - Prometheus metrics for Valkey (profile: valkey, all)
+  valkey-exporter:
+    image: oliver006/redis_exporter:v1.73.0
+    container_name: lds-valkey-exporter
+    profiles: [valkey, all]
+    restart: *restart
+    <<: *dns
+    command:
+      - --redis.addr=lds-valkey:6379
+    expose:
+      - "9122"
+    networks: [lds-network]
+
+  # ===========================================================================
+  # Apache Cassandra  (profile: cassandra, all)
+  #   Wide-column CQL store (Apache-2.0), one node. CQL is published on the
+  #   loopback host port ONLY; internode (7000/7001) and JMX (7199) stay inside
+  #   the container. MAX_HEAP_SIZE/HEAP_NEWSIZE are REQUIRED here: Cassandra's
+  #   cassandra-env.sh sizes the JVM heap from the HOST's RAM, not from the
+  #   container's mem_limit, so without them it would reserve heap for the whole
+  #   machine. First boot formats the data volume (~60-120 s) before CQL answers.
+  #     docker exec -it lds-cassandra cqlsh
+  #     docker exec lds-cassandra nodetool status
+  # ===========================================================================
+  cassandra:
+    image: cassandra:${CASSANDRA_VERSION:-5.0.9}
+    container_name: lds-cassandra
+    profiles: [cassandra, all]
+    restart: *restart
+    <<: *dns
+    environment:
+      CASSANDRA_CLUSTER_NAME: ${CASSANDRA_CLUSTER_NAME:-lds-cluster}
+      CASSANDRA_DC: ${CASSANDRA_DC:-datacenter1}
+      CASSANDRA_RACK: ${CASSANDRA_RACK:-rack1}
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP_SIZE:-512M}
+      HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEWSIZE:-100M}
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "127.0.0.1:${CASSANDRA_HOST_PORT:-4413}:9042"
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep -q '^UN'"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 120s
+    mem_limit: ${CASSANDRA_MEM_LIMIT:-2g}
     networks: [lds-network]
 
   # ===========================================================================
@@ -746,10 +863,10 @@ services:
   # Data warehouse & BI — ETL + reporting.  (profiles: hop | superset | metabase, all)
   #   hop      : Apache Hop Web — design/run data-integration pipelines (ETL).
   #   superset : Apache Superset — BI dashboards & reporting over your DBs.
-#   metabase : Metabase — simpler self-hosted BI dashboards (first-run setup wizard).
-# Hop is an upstream image; Superset is a Docker Hardened Image; Metabase is
-# the official upstream image (AGPL-3.0). All three are off by default. They
-# connect to the stack DBs (postgres/mysql) as data sources —
+  #   metabase : Metabase — simpler self-hosted BI dashboards (first-run setup wizard).
+  # Hop is an upstream image; Superset is a Docker Hardened Image; Metabase is
+  # the official upstream image (AGPL-3.0). All three are off by default. They
+  # connect to the stack DBs (postgres/mysql) as data sources —
   # add those connections in-app.
   # ===========================================================================
   # Apache Hop — Hop Web, the browser-based ETL/DW pipeline designer.  (profile: hop, all)
@@ -1066,6 +1183,51 @@ services:
       - ./assets/jdbc/${HIVE_METASTORE_POSTGRES_DRIVER:-postgresql-42.7.4.jar}:/opt/hive/lib/${HIVE_METASTORE_POSTGRES_DRIVER:-postgresql-42.7.4.jar}:ro
       - ./data/trino:/data/trino
     mem_limit: ${HIVE_METASTORE_MEM_LIMIT:-512m}
+    networks: [lds-network]
+
+  # ===========================================================================
+  # Sherlock — official username-search CLI with an LDS web interface.
+  # The image has no web server of its own; the mounted Python wrapper runs
+  # searches without a Docker socket. CLI: `lds tools sherlock <username>`.
+  # ===========================================================================
+  sherlock:
+    image: ${SHERLOCK_IMAGE:-sherlock/sherlock}:${SHERLOCK_VERSION:-0.16.0}
+    container_name: lds-sherlock
+    profiles: [sherlock, all]
+    restart: *restart
+    entrypoint: ["python3", "-u", "/opt/lds-sherlock/server.py"]
+    working_dir: /data
+    environment:
+      VIRTUAL_HOST: ${SHERLOCK_HOST:-sherlock.test}
+      VIRTUAL_PORT: "8080"
+      CERT_NAME: _.test
+      SHERLOCK_HOST: ${SHERLOCK_HOST:-sherlock.test}
+      SHERLOCK_REQUEST_TIMEOUT: ${SHERLOCK_REQUEST_TIMEOUT:-30}
+      SHERLOCK_JOB_TIMEOUT: ${SHERLOCK_JOB_TIMEOUT:-900}
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+      TZ: ${TZ:-Asia/Jakarta}
+    expose:
+      - "8080"
+    ports:
+      - "127.0.0.1:${SHERLOCK_HOST_PORT:-4550}:8080"
+    volumes:
+      - ./configs/sherlock:/opt/lds-sherlock:ro
+      - ./data/sherlock:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${SHERLOCK_MEM_LIMIT:-768m}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
     networks: [lds-network]
 
   # ===========================================================================
@@ -1912,8 +2074,9 @@ services:
   # faceting and instant typeahead. MIT Community Edition ONLY: Meilisearch's
   # Enterprise Edition is BUSL-1.1, and the enterprise features (SSO, sharding,
   # distributed search) are not part of this image.
-  #   API:      http://meili.test  /  http://127.0.0.1:4545   (no web UI)
-  #   Key:      MEILISEARCH_MASTER_KEY (dev placeholder)
+  #   Admin UI: http://meili.test  /  http://127.0.0.1:4545   (no login in dev)
+  #   API:      http://meili.test  /  http://127.0.0.1:4545   (no auth by default)
+  #   Key:      MEILI_MASTER_KEY unset in dev; uncomment the env line to require it
   #   Data:     data/meilisearch (LMDB index + dumps)
   # Uses the upstream image rather than DHI: the hardened runtime is shell-less,
   # so no in-container health probe is possible; this one ships curl.
@@ -1926,7 +2089,10 @@ services:
     environment:
       TZ: ${TZ:-Asia/Jakarta}
       MEILI_ENV: ${MEILISEARCH_ENV:-development}
-      MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY:-lds-dev-meili-master-key-change-me}
+      # Authentication is off in dev: the admin UI opens without a login and API
+      # clients need no key. Uncomment the next line to require
+      # `Authorization: Bearer <key>` again (use a 16+ character key).
+      # MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY:-lds-dev-meili-master-key-change-me}
       MEILI_NO_ANALYTICS: "true"
       MEILI_HTTP_ADDR: 0.0.0.0:7700
       VIRTUAL_HOST: ${MEILISEARCH_HOST:-meili.test}
@@ -3778,6 +3944,7 @@ volumes:
   mongo-config:
   redis-data:
   valkey-data:
+  cassandra-data:
   kafka-controller-data:
   kafka-broker-data:
   mosquitto-data:

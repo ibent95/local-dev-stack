@@ -1,0 +1,8 @@
+[package]
+name = "cron-template-rust"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "job"
+path = "src/main.rs"

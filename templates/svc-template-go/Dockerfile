@@ -1,7 +1,7 @@
 # =============================================================================
 # Go API — live reload via air, from the shared base lds/go-dev.
 # =============================================================================
-FROM lds/go-dev:1.25
+FROM lds/go-dev:1.26 AS dev
 WORKDIR /app
 COPY go.mod ./
 RUN go mod download || true

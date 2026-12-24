@@ -11,9 +11,10 @@
 - **MongoDB** — replica set `rs0` + user `root`/`app` (via `mongo-init`)
 
 Engine lain bersifat bawa-skema-sendiri: **MariaDB** (`mariadb:3306`),
-**SQL Server** (`mssql:1433`, login `sa`) dan **Oracle** (`oracle:1521`, `SYS`/
-`SYSTEM`) sudah terkonfigurasi dengan kredensial di `.env` — buat DB Anda
-sendiri di dalamnya sesuai kebutuhan. Semuanya berbagi default `app`/`app`
+**SQL Server** (`mssql:1433`, login `sa`), **Oracle** (`oracle:1521`, `SYS`/
+`SYSTEM`) dan **Cassandra** (`cassandra:9042`, tanpa autentikasi) sudah
+terkonfigurasi dengan kredensial di `.env` — buat DB/keyspace Anda sendiri di
+dalamnya sesuai kebutuhan. Semuanya berbagi default `app`/`app`
 bila berlaku.
 
 ## SQL init kustom
@@ -27,4 +28,5 @@ Untuk menjalankannya ulang, hapus volume dulu: `./lds.sh down -v` lalu
 
 Dari container mana pun di `lds-network`, akses database lewat hostname:
 `mysql:3306`, `mariadb:3306`, `postgres:5432`, `mssql:1433`, `oracle:1521`,
-`mongo:27017`, `redis:6379`, `valkey:6379`, `memcached:11211`, `rabbitmq:5672`.
+`mongo:27017`, `redis:6379`, `valkey:6379`, `memcached:11211`, `cassandra:9042`,
+`rabbitmq:5672`.

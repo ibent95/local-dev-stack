@@ -150,6 +150,12 @@ talk to them.
 <td>4544</td>
 </tr>
 <tr>
+<td>Username search</td>
+<td>`sherlock`</td>
+<td>Sherlock — public profile discovery via web UI and official CLI</td>
+<td>4550</td>
+</tr>
+<tr>
 <td>Vulnerability scanning</td>
 <td>`zap`</td>
 <td>OWASP ZAP — DAST web app scanner (UI at `zap.test`, proxy/API :4512)</td>
@@ -556,6 +562,12 @@ From other containers on `lds-network`, use the service name + its internal port
 </tr>
 <tr>
 <td></td>
+<td>Sherlock</td>
+<td>`localhost:4550` (`sherlock.test`)</td>
+<td>`sherlock:8080`</td>
+</tr>
+<tr>
+<td></td>
 <td>Vaultwarden</td>
 <td>`localhost:4506` (`vaultwarden.test`)</td>
 <td>`vaultwarden:80`</td>
@@ -786,7 +798,8 @@ networks:
 Ready-to-run starters live in `templates/`, named by role (`svc-` = API,
 `web-` = UI app) and by native-vs-framework. Native (language's own web tech):
 `go` (net/http), `node` (http module), `python` (http.server), `java` (Servlet),
-plus `rust` (axum). Frameworks (separate templates): Java — `springboot`,
+plus `rust` (Actix Web 4 for the web template, axum for the API template).
+Frameworks (separate templates): Java — `springboot`,
 `micronaut`, `quarkus`, `vaadin`; Node — `express`; Python — `flask`, `fastapi`,
 `django`; PHP — `laravel`, `symfony`, `slim`, `webman`, `codeigniter`,
 `cakephp`; SPA — `angular`, `react`. Most ship as a `svc-`+`web-` pair. Bring up the router once with

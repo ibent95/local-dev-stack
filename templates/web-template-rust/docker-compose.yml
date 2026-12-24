@@ -1,4 +1,4 @@
-# Requires the local-dev-stack proxy to be running:  up.sh proxy
+# Requires the local-dev-stack proxy to be running:  lds up proxy
 name: web-template-rust
 
 services:
@@ -10,11 +10,80 @@ services:
     restart: unless-stopped
     environment:
       VIRTUAL_HOST: ${APP_HOST:-web-template-rust.test}   # -> http://web-template-rust.test
+      # Shown in the page footer, so the app state demo reads something useful
+      # instead of the container id Docker assigns.
+      HOSTNAME: ${APP_HOST:-web-template-rust.test}
       VIRTUAL_PORT: "3000"
+      PORT: "3000"
+      BIND_ADDR: "0.0.0.0"
+      # In-memory write throttle (POST/PUT/PATCH/DELETE) per client IP.
+      # LDS nginx is one trusted proxy hop; use 0 when exposing the app directly.
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-60}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      RATE_LIMIT_TRUSTED_HOPS: ${RATE_LIMIT_TRUSTED_HOPS:-1}
+      # develop | staging | production - decides the default log filter and
+      # how much error detail may be shown. The image defaults to production.
+      APP_ENV: ${APP_ENV:-develop}
+      APP_DEBUG: ${APP_DEBUG:-}
+      DB_DRIVER: ${DB_DRIVER:-}
+      # Forward legacy keys only so startup can report an unsafe migration.
+      DB_CONNECTION: ${DB_CONNECTION:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      DB_HOST: ${DB_HOST:-}
+      DB_PORT: ${DB_PORT:-}
+      DB_DATABASE: ${DB_DATABASE:-}
+      DB_USERNAME: ${DB_USERNAME:-}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      DB_AUTH_DATABASE: ${DB_AUTH_DATABASE:-}
+      DB_REPLICA_SET: ${DB_REPLICA_SET:-}
+      DB_DIRECT_CONNECTION: ${DB_DIRECT_CONNECTION:-}
+      DB_TLS: ${DB_TLS:-}
+      CACHE_DRIVER: ${CACHE_DRIVER:-file}
+      CACHE_ROOT: ${CACHE_ROOT:-data/cache}
+      CACHE_PREFIX: ${CACHE_PREFIX:-}
+      REDIS_ENABLED: ${REDIS_ENABLED:-false}
+      REDIS_URL: ${REDIS_URL:-}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_DATABASE: ${REDIS_DATABASE:-0}
+      REDIS_USERNAME: ${REDIS_USERNAME:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-}
+      # Forward the old key only to detect an unsafe migration.
+      STORAGE_DISK: ${STORAGE_DISK:-}
+      STORAGE_ROOT: ${STORAGE_ROOT:-data/storage}
+      AWS_BUCKET: ${AWS_BUCKET:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_ENDPOINT_URL: ${AWS_ENDPOINT_URL:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      AUTH_DRIVER: ${AUTH_DRIVER:-auth-framework}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-}
+      KEYCLOAK_INTERNAL_ISSUER: ${KEYCLOAK_INTERNAL_ISSUER:-}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+      KEYCLOAK_REDIRECT_URI: ${KEYCLOAK_REDIRECT_URI:-}
+      KEYCLOAK_POST_LOGOUT_REDIRECT_URI: ${KEYCLOAK_POST_LOGOUT_REDIRECT_URI:-}
+      KEYCLOAK_ALLOW_INSECURE_HTTP: ${KEYCLOAK_ALLOW_INSECURE_HTTP:-false}
+      KEYCLOAK_SESSION_TTL_SECONDS: ${KEYCLOAK_SESSION_TTL_SECONDS:-3600}
+      KEYCLOAK_TIMEOUT_SECONDS: ${KEYCLOAK_TIMEOUT_SECONDS:-10}
+      LDAP_ENABLED: ${LDAP_ENABLED:-false}
+      LDAP_URL: ${LDAP_URL:-}
+      LDAP_STARTTLS: ${LDAP_STARTTLS:-false}
+      LDAP_ALLOW_INSECURE: ${LDAP_ALLOW_INSECURE:-false}
+      LDAP_TIMEOUT_SECONDS: ${LDAP_TIMEOUT_SECONDS:-10}
+      LDAP_BIND_DN: ${LDAP_BIND_DN:-}
+      LDAP_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:-}
+      # Empty lets the APP_ENV default filter apply (develop -> debug).
+      RUST_LOG: ${RUST_LOG:-}
+      CARGO_TERM_COLOR: always
       TZ: ${TZ:-Asia/Jakarta}
     volumes:
       - ./:/app
-      - cargo-cache:/usr/local/cargo/registry
+      - cargo-cache:/root/.cargo/registry
       - target-cache:/app/target
     expose:
       - "3000"

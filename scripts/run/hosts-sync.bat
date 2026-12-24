@@ -1,5 +1,6 @@
 @echo off
-REM Write each PHP project + stack web UI into the Windows hosts file as
+REM Write each project (PHP folders, plus any other-stack project that sets its
+REM own hostname) and each stack web UI into the Windows hosts file as
 REM <name>.test -> 127.0.0.1. The script re-launches itself elevated (UAC) when
 REM needed, because %WINDIR%\System32\drivers\etc\hosts is Administrator-only.
 setlocal enabledelayedexpansion
@@ -37,6 +38,7 @@ if "%SONARQUBE_HOST%"=="" set "SONARQUBE_HOST=sonarqube.test"
 if "%PLAYWRIGHT_REPORT_HOST%"=="" set "PLAYWRIGHT_REPORT_HOST=playwright.test"
 if "%TRIVY_HOST%"=="" set "TRIVY_HOST=trivy.test"
 if "%ZAP_HOST%"=="" set "ZAP_HOST=zap.test"
+if "%SHERLOCK_HOST%"=="" set "SHERLOCK_HOST=sherlock.test"
 if "%OPENVAS_HOST%"=="" set "OPENVAS_HOST=openvas.test"
 if "%MAIL_HOST%"=="" set "MAIL_HOST=mail.test"
 if "%PENPOT_HOST%"=="" set "PENPOT_HOST=penpot.test"
@@ -97,6 +99,21 @@ if "!PROJ!"=="0" (
   echo     ^(none yet - drop a folder into %PROJDIR%^)
 )
 
+REM --- Other stacks: <root>\<project> that sets APP_HOST (its .env) or
+REM VIRTUAL_HOST (its compose). The folder name is not the host here - unlike
+REM PHP, where nginx serves www\<folder> at <folder>.test - so read the project.
+call :sec "Projects - other stacks"
+set "OTHER=0"
+call :scanroot "%GO_PROJECTS_PATH%"
+call :scanroot "%RUST_PROJECTS_PATH%"
+call :scanroot "%NODE_PROJECTS_PATH%"
+call :scanroot "%PYTHON_PROJECTS_PATH%"
+call :scanroot "%JAVA_PROJECTS_PATH%"
+if "!OTHER!"=="0" (
+  >> "%TMP%" echo #   ^(no other-stack project sets APP_HOST/VIRTUAL_HOST yet^)   %MARKER%
+  echo     ^(none yet - add APP_HOST to a Go/Rust/Node/Python/Java project^)
+)
+
 REM --- Tools & UIs: stack services routed by VIRTUAL_HOST (not folders). Grouped
 REM to mirror the localhost control panel. Harmless when the profile is off. ---
 call :sec "Admin tools"
@@ -134,6 +151,7 @@ call :add %PLAYWRIGHT_REPORT_HOST% "(Playwright E2E report viewer)"
 call :sec "Security tools"
 call :add %TRIVY_HOST%
 call :add %ZAP_HOST%
+call :add %SHERLOCK_HOST% "(Sherlock username search)"
 call :add %OPENVAS_HOST% "(OpenVAS/Greenbone companion - start with 'lds openvas start')"
 call :sec "LDS apps"
 call :add %ANALYTICS_HOST%
@@ -142,7 +160,7 @@ call :add %WIKI_HOST%
 call :sec "Analytical query engines"
 call :add %DUCKDB_HOST%
 call :sec "Search"
-call :add %MEILISEARCH_HOST% "(API-only, no web UI, development mode)"
+call :add %MEILISEARCH_HOST% "(admin dashboard + API, no login in dev)"
 call :sec "Monitoring"
 call :add %PROMETHEUS_HOST% "(metrics TSDB)"
 call :add %GRAFANA_HOST% "(dashboards - admin/admin)"
@@ -190,6 +208,35 @@ set "S=%~1"
 >> "%TMP%" echo # --- !S! ---   %MARKER%
 echo.
 echo   !S!
+goto :eof
+
+REM --- helper: walk one project root (arg1 = path from .env) -------------------
+:scanroot
+if "%~1"=="" goto :eof
+set "RT=%~1"
+set "RT=!RT:/=\!"
+if not exist "!RT!" goto :eof
+for /d %%d in ("!RT!\*") do call :scanproj "%%~fd"
+goto :eof
+
+REM --- helper: hostname of one other-stack project (APP_HOST, else compose) ----
+:scanproj
+set "P=%~1"
+set "H="
+if exist "%P%\.env" for /f "usebackq tokens=1,* delims==" %%a in (`findstr /b /c:"APP_HOST=" "%P%\.env"`) do if not defined H set "H=%%b"
+if defined H set "H=!H: =!"
+if not defined H if exist "%P%\docker-compose.yml" call :composehost "%P%\docker-compose.yml"
+if not defined H if exist "%P%\compose.yml" call :composehost "%P%\compose.yml"
+if not defined H goto :eof
+>> "%TMP%" echo 127.0.0.1 !H! %MARKER%
+echo     http://!H!  (%P%)
+set /a TOTAL+=1
+set /a OTHER+=1
+goto :eof
+
+REM --- helper: VIRTUAL_HOST out of a compose file (APP_HOST default) ----------
+:composehost
+for /f "usebackq delims=" %%h in (`powershell -NoProfile -Command "$t=Get-Content -LiteralPath '%~1' -Raw; $m=[regex]::Match($t,'VIRTUAL_HOST:\s*\$\{APP_HOST:-([^}]+)\}'); if(-not $m.Success){$m=[regex]::Match($t,'VIRTUAL_HOST:\s*([A-Za-z0-9._-]+)')}; if($m.Success){$m.Groups[1].Value}"`) do set "H=%%h"
 goto :eof
 
 REM --- helper: write one host entry + echo it (arg2 = optional note) ----------

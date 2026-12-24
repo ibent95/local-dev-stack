@@ -1,0 +1,8 @@
+use serde::Serialize;
+
+/// Only fields listed here are exposed to the client.
+#[derive(Serialize)]
+pub struct {{NamePascal}}Response {
+    pub id: i64,
+    pub name: String,
+}

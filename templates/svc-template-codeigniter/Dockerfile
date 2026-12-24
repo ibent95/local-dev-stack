@@ -3,5 +3,5 @@
 # Uses the GLOBAL default nginx (docroot public/) + supervisord — no local
 # config needed.
 # =============================================================================
-FROM lds/php:8.4
+FROM lds/php:8.4 AS dev
 EXPOSE 80

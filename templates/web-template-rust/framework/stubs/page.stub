@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{name}}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <main class="shell page">
+    <p class="eyebrow">Generated page</p>
+    <h1>{{name}}</h1>
+    <p class="lede">Generated from the <code>{{name}}</code> controller stub.</p>
+    <p class="hint">Served by <code>{{ hostname }}</code></p>
+  </main>
+</body>
+</html>
