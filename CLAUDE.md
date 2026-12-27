@@ -96,8 +96,9 @@ gated behind **profiles** and share one external network `lds-network`.
   `worker.conf`) rather than the generic one.
   The language bases build FROM their DHI per-language `-dev` image (exact
   pinned versions, hardened), all on the **Alpine (musl)** flavor for one OS
-  family across the stack: `go-dev` (+air) `FROM dhi.io/golang:1.26-alpine3.24-dev`,
-  `rust-dev` (+cargo-watch) `dhi.io/rust:1.96-alpine3.24-dev`, `node-dev`
+  family across the stack: `go-dev` (+air) `FROM dhi.io/golang:1.27-alpine3.24-dev`,
+  `rust-dev` (+cargo-watch) `dhi.io/rust:1.99-alpine3.23-dev` (DHI has no Rust
+  1.99 Alpine 3.24 tag yet), `node-dev`
   `dhi.io/node:26.3-alpine3.24-dev`, `python-dev` (+watchfiles)
   `dhi.io/python:3.14-alpine3.24-dev`, `java-dev` `dhi.io/eclipse-temurin:25-jdk-alpine3.24-dev`.
   DHI publishes no `maven:*` image, so `java-dev` installs Apache Maven from the
@@ -157,14 +158,17 @@ gated behind **profiles** and share one external network `lds-network`.
   = API (JSON), `web-template-<x>` = web UI app; most ship as a svc+web pair.
   NATIVE (language's own web tech, code included): `go` (net/http), `node`
   (http module), `python` (http.server), `java` (Jakarta Servlet on Tomcat/WAR),
+  `php` (`web-template-php` — plain front controller on php-fpm/nginx, no
+  framework; bare `lds new php` stays the plain mass-vhost folder),
   `rust` (Actix Web 4 in `web-template-rust` — controller-rendered baseline
   with SCSS and vanilla JS; axum in `svc-template-rust` — no Rust stdlib HTTP).
-  FRAMEWORK (separate templates): Java —
+  FRAMEWORK (separate templates): Go — `buffalo`/`beego`; Java —
   `springboot`/`micronaut`/`quarkus`/`vaadin` (vaadin web-only, Flow free core);
   Node — `express`; Python — `flask`/`fastapi` (code-included) + `django`
   (scaffolded); PHP — `laravel`/`symfony`/`codeigniter`/`cakephp` (php-fpm+nginx,
   scaffolded), `slim` (php-fpm+nginx, code-included), `webman` (long-running,
-  no nginx, :8787); SPA — `angular`/`react` (web-only). JOB role —
+  no nginx, :8787); Rust — `loco` (Loco on Axum + SeaORM, code-included);
+  SPA — `angular`/`react` (web-only). JOB role —
   `cron-template-<tech>` (`shell`/`python`/`node`/`go`/`php`/`rust`): CronJob-style via
   supercronic over a `crontab` + `job.*`, logs to stdout, no web port; scaffold
   via `lds new cron-<tech> <name>`; lands in that tech's `*_PROJECTS_PATH`
@@ -192,8 +196,11 @@ gated behind **profiles** and share one external network `lds-network`.
   and the scaffolded project exports.
   PHP-fpm frameworks put
   the fpm `app` on a per-project `internal` network and nginx bridges to
-  `lds-network` (avoids `app` alias collisions). Java Servlet templates don't
-  hot-reload (rebuild). Each is a
+  `lds-network` (avoids `app` alias collisions). `web-template-php` is the
+  native code-included PHP web template (single `lds/php` container, `public/`
+  docroot, `config/` + `bootstrap/` + `src/` + `templates/` at the project
+  root, `php cli.php migrate|make`). Java Servlet templates don't hot-reload
+  (rebuild); `mvn exec:java` runs `migrate`/`make`. Each is a
   standalone project with its own compose + `VIRTUAL_HOST`, on external lds-network.
 - `docs/en`, `docs/id` — bilingual docs, modular numbered files
   (`01-overview.md` … `19-using-services.md`) with a `README.md` index in each,

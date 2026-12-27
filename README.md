@@ -799,7 +799,7 @@ Ready-to-run starters live in `templates/`, named by role (`svc-` = API,
 `web-` = UI app) and by native-vs-framework. Native (language's own web tech):
 `go` (net/http), `node` (http module), `python` (http.server), `java` (Servlet),
 plus `rust` (Actix Web 4 for the web template, axum for the API template).
-Frameworks (separate templates): Java — `springboot`,
+Frameworks (separate templates): Go — `buffalo`, `beego`; Java — `springboot`,
 `micronaut`, `quarkus`, `vaadin`; Node — `express`; Python — `flask`, `fastapi`,
 `django`; PHP — `laravel`, `symfony`, `slim`, `webman`, `codeigniter`,
 `cakephp`; SPA — `angular`, `react`. Most ship as a `svc-`+`web-` pair. Bring up the router once with
