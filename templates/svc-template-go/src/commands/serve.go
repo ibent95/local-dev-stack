@@ -16,9 +16,13 @@ func Serve() error {
 	if _, err := config.LoadDatabase(); err != nil {
 		return err
 	}
+	throttle, err := config.LoadRateLimit()
+	if err != nil {
+		return err
+	}
 	search, err := bootstrap.ConfigureSearch()
 	if err != nil {
 		return err
 	}
-	return bootstrap.Serve(app, search)
+	return bootstrap.Serve(app, search, throttle)
 }

@@ -41,8 +41,8 @@ func TestLoadAppRejectsBadValues(t *testing.T) {
 func TestLoadDatabaseChecksScheme(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
 	db, err := LoadDatabase()
-	if err != nil || db.URL != "" {
-		t.Fatalf("unset DATABASE_URL should pass: %+v %v", db, err)
+	if err != nil || db.URL != "sqlite://data/app.db" {
+		t.Fatalf("unset DATABASE_URL should default to sqlite: %+v %v", db, err)
 	}
 
 	t.Setenv("DATABASE_URL", "postgres://app:secret@postgres:5432/app")

@@ -6,8 +6,7 @@ import (
 	"strings"
 )
 
-// Database holds the optional connection URL. The template ships no driver
-// bundle beyond the migration drivers; connect from bootstrap/ for your app.
+// Database holds the connection URL. SQLite at data/app.db is the default.
 type Database struct {
 	URL string
 }
@@ -18,11 +17,11 @@ type Target struct {
 	DSN    string
 }
 
-// LoadDatabase reads the optional DATABASE_URL.
+// LoadDatabase reads DATABASE_URL. Unset means sqlite://data/app.db.
 func LoadDatabase() (Database, error) {
 	value := Setting("DATABASE_URL")
 	if value == "" {
-		return Database{}, nil
+		value = "sqlite://data/app.db"
 	}
 	if strings.HasPrefix(value, "sqlite:") {
 		if _, err := sqlitePath(value); err != nil {
@@ -74,9 +73,9 @@ func (d Database) Target() (Target, error) {
 		}
 		return Target{Driver: "mysql", DSN: dsn}, nil
 	case "mongodb", "mongo":
-		return Target{}, fmt.Errorf("SQL migrations are not supported for MongoDB")
+		return Target{}, fmt.Errorf("MongoDB is not supported by the Go template (use SQL: sqlite, postgres, mysql)")
 	default:
-		return Target{}, invalid("DATABASE_URL scheme %q is not supported by migrations", parsed.Scheme)
+		return Target{}, invalid("DATABASE_URL scheme %q is not supported", parsed.Scheme)
 	}
 }
 

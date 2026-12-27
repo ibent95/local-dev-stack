@@ -102,10 +102,16 @@ func TestLoadAuthAndCache(t *testing.T) {
 	t.Setenv("CACHE_ROOT", "")
 	t.Setenv("CACHE_PREFIX", "")
 	cache, err := LoadCache()
-	if err != nil || cache.Root != "data/cache" || cache.Prefix != "app" {
+	if err != nil || cache.Driver != "file" || cache.Root != "data/cache" || cache.Prefix != "app" {
 		t.Fatalf("unexpected cache defaults: %+v %v", cache, err)
 	}
-	t.Setenv("CACHE_DRIVER", "redis")
+	for _, driver := range []string{"database", "redis"} {
+		t.Setenv("CACHE_DRIVER", driver)
+		if cache, err := LoadCache(); err != nil || cache.Driver != driver {
+			t.Fatalf("driver %s should be accepted: %+v %v", driver, cache, err)
+		}
+	}
+	t.Setenv("CACHE_DRIVER", "memory")
 	if _, err := LoadCache(); err == nil {
 		t.Fatal("unsupported cache driver should fail")
 	}
