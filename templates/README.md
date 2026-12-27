@@ -17,7 +17,8 @@ response contracts and a generated controller → service → repository → mod
 module, plus selectable SQL/MongoDB, file/database/Redis cache, APP_ENV-aware
 logging, an in-memory write rate limiter, Prometheus `/metrics` and local/S3
 storage.
-Other web templates can adopt this structure later.
+The native `web-template-go`, `web-template-python`, `web-template-java` and
+`web-template-php` follow this baseline too.
 
 ### APIs (`svc-`, return JSON)
 
@@ -37,6 +38,13 @@ Other web templates can adopt this structure later.
 <td>Go — `net/http` (native)</td>
 <td>air</td>
 <td>http://svc-template-go.test</td>
+<td>included</td>
+</tr>
+<tr>
+<td>`svc-template-goravel`</td>
+<td>Go — Goravel (Laravel-like)</td>
+<td>air</td>
+<td>http://svc-template-goravel.test</td>
 <td>included</td>
 </tr>
 <tr>
@@ -182,6 +190,27 @@ Other web templates can adopt this structure later.
 <td>included</td>
 </tr>
 <tr>
+<td>`web-template-buffalo`</td>
+<td>Go — Buffalo (plush)</td>
+<td>air</td>
+<td>http://web-template-buffalo.test</td>
+<td>included</td>
+</tr>
+<tr>
+<td>`web-template-beego`</td>
+<td>Go — Beego (views)</td>
+<td>air</td>
+<td>http://web-template-beego.test</td>
+<td>included</td>
+</tr>
+<tr>
+<td>`web-template-goravel`</td>
+<td>Go — Goravel (Laravel-like)</td>
+<td>air</td>
+<td>http://web-template-goravel.test</td>
+<td>included</td>
+</tr>
+<tr>
 <td>`web-template-node`</td>
 <td>Node — `http` module (native)</td>
 <td>tsx watch</td>
@@ -196,6 +225,13 @@ Other web templates can adopt this structure later.
 <td>included</td>
 </tr>
 <tr>
+<td>`web-template-php`</td>
+<td>PHP — native front controller (php-fpm, no framework)</td>
+<td>php-fpm</td>
+<td>http://web-template-php.test</td>
+<td>included</td>
+</tr>
+<tr>
 <td>`web-template-java`</td>
 <td>Java — Servlet (native)</td>
 <td>rebuild</td>
@@ -207,6 +243,13 @@ Other web templates can adopt this structure later.
 <td>Rust — Actix Web 4 + askama + SCSS (baseline)</td>
 <td>cargo-watch</td>
 <td>http://web-template-rust.test</td>
+<td>included</td>
+</tr>
+<tr>
+<td>`web-template-loco`</td>
+<td>Rust — Loco (Axum + SeaORM, server-rendered views)</td>
+<td>cargo-watch</td>
+<td>http://web-template-loco.test</td>
 <td>included</td>
 </tr>
 <tr>
@@ -256,7 +299,7 @@ Other web templates can adopt this structure later.
 <td>PHP — Symfony (webapp/Twig)</td>
 <td>php-fpm</td>
 <td>http://web-template-symfony.test</td>
-<td>scaffolded</td>
+<td>included</td>
 </tr>
 <tr>
 <td>`web-template-slim`</td>
@@ -324,10 +367,12 @@ Other web templates can adopt this structure later.
 </tbody>
 </table>
 
-`go`, `node`, `python`, `java` are **native** (Go `net/http`, Node `http`,
-Python `http.server`, Java Servlet; Rust uses Actix Web 4 / axum as it has no
-stdlib HTTP server). Frameworks (separate templates): `springboot`,
-`micronaut`, `quarkus`, `vaadin` (Java) · `express` (Node) · `flask`, `fastapi`,
+`go`, `node`, `python`, `java`, `php` are **native** (Go `net/http`, Node
+`http`, Python `http.server`, Java Servlet, plain PHP front controller on
+php-fpm; Rust uses Actix Web 4 / axum as it has no stdlib HTTP server).
+Bare `php` stays the plain mass-vhost folder; `web-php` is the native PHP web
+template. Frameworks (separate templates): `springboot`,
+`micronaut`, `quarkus`, `vaadin` (Java) · `buffalo`, `beego` (Go) · `express` (Node) · `flask`, `fastapi`,
 `django` (Python) · `laravel`, `symfony`, `slim`, `webman`, `codeigniter`,
 `cakephp` (PHP) · `angular`, `react` (SPA).
 
@@ -397,16 +442,18 @@ Laravel-shaped templates split that further: **`config/`** holds the
 declarative settings and **`bootstrap/`** the runtime wiring
 (`web-template-laravel` → `config/*.php` + `bootstrap/app.php`,
 `web-template-rust` → `config/*.rs` + the `bootstrap/*` factories).
-The native templates (`go`, `node`, `python`, `java`, `rust` — web and svc)
-share that layout: `config/` (env vars read and validated), `bootstrap/`
+The native templates (`go`, `node`, `python`, `java`, `php`, `rust` — web and
+svc) share that layout: `config/` (env vars read and validated), `bootstrap/`
 (factories and routes), `src/commands/` (the composition root), and `static/`
 served from `/static` with `static/images/` for pictures. `src/shared/` holds
 the cross-cutting services behind one `utility()` accessor (response envelope,
 logging, UUID/random code, HTTP client) - the native counterpart of the Laravel
 service boilerplate's `utility()` helper. Java keeps the Maven
-source root (`src/main/java/com/example/`) and a WAR has no CLI, so there
-`bootstrap/Routes.java` is the composition root. Framework templates keep their
-own conventions.
+source root (`src/main/java/com/example/`); `bootstrap/Routes.java` is the
+composition root and `mvn exec:java` runs the `migrate`/`make` commands.
+`web-template-php` serves `public/` as the nginx docroot and keeps
+`config/`, `bootstrap/`, `src/`, `templates/` and `cli.php` at the project
+root. Framework templates keep their own conventions.
 
 ## How routing works
 

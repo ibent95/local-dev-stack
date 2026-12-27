@@ -26,9 +26,10 @@ usage() {
   cat <<'EOF'
 Usage: lds new <type> <name> [host]
   <type>  php | <tech> | <role>-<tech>     (role = svc|web|cron; bare tech -> web)
-          tech: go rust node python java express flask fastapi django
+          tech: go goravel rust loco node python java php buffalo beego express flask fastapi django
                 laravel symfony slim webman codeigniter cakephp
                 springboot micronaut quarkus vaadin angular react
+          (bare php = plain mass-vhost folder; web-php = native PHP web template)
           cron (scheduled job; lands in the tech's path — cron-shell -> JOBS_PROJECTS_PATH):
                 cron-shell cron-python cron-node cron-go cron-php cron-rust  (bare 'cron' = shell)
                 cron-hop cron-pdi           (ETL jobs → HOP_PROJECTS_PATH)
@@ -38,6 +39,7 @@ Usage: lds new <type> <name> [host]
 
 Examples:
   lds new php myblog
+  lds new web-php myshop
   lds new svc-python rates
   lds new web-laravel shop shop.test
   lds new cron-python nightly-report
@@ -52,8 +54,8 @@ EOF
 # tech keyword -> the env var holding its projects path
 path_var_for() {
   case "$1" in
-    go)                                   echo GO_PROJECTS_PATH ;;
-    rust)                                 echo RUST_PROJECTS_PATH ;;
+    go|buffalo|beego|goravel)         echo GO_PROJECTS_PATH ;;
+    rust|loco)                            echo RUST_PROJECTS_PATH ;;
     node|express|angular|react)           echo NODE_PROJECTS_PATH ;;
     python|flask|fastapi|django)          echo PYTHON_PROJECTS_PATH ;;
     java|springboot|micronaut|quarkus|vaadin) echo JAVA_PROJECTS_PATH ;;
@@ -151,7 +153,17 @@ if [ -f "$dest/docker-compose.yml" ]; then
   [ -f "$envf" ] || : > "$envf"
   # Only web/svc templates route a host; cron jobs just get TZ.
   if grep -q 'VIRTUAL_HOST' "$dest/docker-compose.yml"; then
-    if grep -q '^APP_HOST=' "$envf"; then
+    if [ "$tech" = "goravel" ]; then
+      # Goravel uses APP_HOST as the bind address (0.0.0.0 in Docker), not the public host.
+      grep -q '^APP_HOST=' "$envf" || printf '%s
+' 'APP_HOST=0.0.0.0' >> "$envf"
+      if grep -q '^APP_PUBLIC_HOST=' "$envf"; then
+        sed -i "s|^APP_PUBLIC_HOST=.*|APP_PUBLIC_HOST=$host|" "$envf"
+      else
+        printf '%s
+' "APP_PUBLIC_HOST=$host" >> "$envf"
+      fi
+    elif grep -q '^APP_HOST=' "$envf"; then
       if [ "$host" != "$name.test" ]; then
         sed -i "s|^APP_HOST=[^[:space:]]*|APP_HOST=$host|" "$envf"
       fi
