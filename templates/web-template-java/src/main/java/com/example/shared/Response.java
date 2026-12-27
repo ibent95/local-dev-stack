@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Builds and writes the JSON response envelope. */
+/** Builds and writes the JSON response envelope and plain-text replies. */
 public final class Response {
 
     private Response() {
@@ -44,6 +44,16 @@ public final class Response {
         byte[] body = Json.encode(envelope).getBytes(StandardCharsets.UTF_8);
         response.setStatus((Integer) envelope.get("status"));
         response.setContentType("application/json; charset=utf-8");
+        response.setContentLength(body.length);
+        response.getOutputStream().write(body);
+    }
+
+    /** Send a plain-text response. */
+    public static void text(HttpServletResponse response, int status, String text)
+            throws IOException {
+        byte[] body = text.getBytes(StandardCharsets.UTF_8);
+        response.setStatus(status);
+        response.setContentType("text/plain; charset=utf-8");
         response.setContentLength(body.length);
         response.getOutputStream().write(body);
     }

@@ -1,4 +1,4 @@
-"""Shared services: response envelopes, logging, common helpers and HTTP."""
+"""Shared services behind the ``utility()`` accessor."""
 
 from .utility import Utility, configure, utility
 

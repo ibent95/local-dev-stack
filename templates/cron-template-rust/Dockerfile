@@ -3,14 +3,15 @@
 # Compiled: build stage produces a binary, supercronic runs it. supercronic is
 # vendored (./bin/supercronic) — no network at build.
 # =============================================================================
-FROM rust:1.96-alpine AS build
+FROM rust:1.99-alpine AS build
 WORKDIR /src
-COPY Cargo.toml ./
+COPY Cargo.toml Cargo.lock ./
 COPY src ./src
-RUN cargo build --release --bin job
+RUN cargo build --release --locked --bin job
 
-FROM alpine:3.20
-RUN apk add --no-cache ca-certificates tzdata
+FROM alpine:3.24
+# The musl binary is dynamically linked against libgcc_s (unwinding).
+RUN apk add --no-cache libgcc ca-certificates tzdata
 COPY bin/supercronic /usr/local/bin/supercronic
 RUN chmod +x /usr/local/bin/supercronic
 WORKDIR /app

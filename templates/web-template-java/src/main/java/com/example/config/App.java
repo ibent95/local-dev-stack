@@ -1,22 +1,57 @@
 package com.example.config;
 
+import java.net.InetAddress;
 import java.util.Locale;
-import java.util.Set;
 
-/** Validated HTTP listener settings, read from the environment. */
-public record App(String bindAddr, int port, String logLevel) {
+/** Validated HTTP listener settings, APP_ENV, APP_DEBUG and log level. */
+public record App(String environment, boolean debug, String bindAddr, int port, String logLevel,
+        String hostname) {
 
-    private static final Set<String> LOG_LEVELS =
-            Set.of("error", "warn", "info", "debug", "trace");
+    /** Parse APP_ENV; unset means production. */
+    public static String parseEnvironment(String value) {
+        if (value == null || value.isBlank()) {
+            return "production";
+        }
+        String lowered = value.trim().toLowerCase(Locale.ROOT);
+        return switch (lowered) {
+            case "develop", "development", "dev", "local" -> "develop";
+            case "staging", "stage" -> "staging";
+            case "production", "prod" -> "production";
+            default -> throw new Env.ConfigException(
+                    "APP_ENV must be develop, staging or production, got \"" + value + "\"");
+        };
+    }
 
-    /** Read BIND_ADDR, PORT and LOG_LEVEL. */
+    /** Read BIND_ADDR, PORT, APP_ENV, APP_DEBUG, LOG_LEVEL and HOSTNAME. */
     public static App fromEnvironment() {
+        String environment = parseEnvironment(Env.setting("APP_ENV"));
+        boolean debug = Env.booleanValue("APP_DEBUG", environment.equals("develop"));
         String level = Env.setting("LOG_LEVEL");
-        level = level == null ? "info" : level.toLowerCase(Locale.ROOT);
-        if (!LOG_LEVELS.contains(level)) {
+        level = level == null
+                ? (environment.equals("develop") ? "debug" : "info")
+                : level.toLowerCase(Locale.ROOT);
+        if (!java.util.Set.of("error", "warn", "info", "debug", "trace").contains(level)) {
             throw new Env.ConfigException(
                     "LOG_LEVEL must be error, warn, info, debug, or trace, got \"" + level + "\"");
         }
-        return new App(Env.ipAddress("BIND_ADDR", "0.0.0.0"), Env.port("PORT", 8080), level);
+        String host = Env.setting("HOSTNAME");
+        if (host == null) {
+            try {
+                host = InetAddress.getLocalHost().getHostName();
+            } catch (Exception error) {
+                host = "unknown";
+            }
+        }
+        return new App(
+                environment,
+                debug,
+                Env.ipAddress("BIND_ADDR", "0.0.0.0"),
+                Env.port("PORT", 8080),
+                level,
+                host);
+    }
+
+    public String address() {
+        return bindAddr + ":" + port;
     }
 }

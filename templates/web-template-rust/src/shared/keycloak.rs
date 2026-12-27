@@ -162,6 +162,7 @@ impl KeycloakService {
         let (url, state, nonce) = client
             .authorize_url(CoreAuthenticationFlow::AuthorizationCode, CsrfToken::new_random, Nonce::new_random)
             .add_scope(Scope::new("profile".to_owned()))
+            .add_scope(Scope::new("roles".to_owned()))
             .set_pkce_challenge(challenge)
             .url();
         let flow_id = random_token();
@@ -590,6 +591,7 @@ mod tests {
         assert_eq!(query.get("code_challenge_method").map(String::as_str), Some("S256"));
         assert_eq!(query.get("client_id").map(String::as_str), Some("test-web"));
         assert!(query.get("scope").unwrap().split_whitespace().any(|scope| scope == "openid"));
+        assert!(query.get("scope").unwrap().split_whitespace().any(|scope| scope == "roles"));
         *mock.expected.lock().unwrap() = Expected {
             nonce: query["nonce"].clone(),
             challenge: query["code_challenge"].clone(),

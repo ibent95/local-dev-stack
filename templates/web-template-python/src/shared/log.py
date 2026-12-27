@@ -1,4 +1,4 @@
-"""Leveled logging."""
+"""Leveled logging honoring LOG_LEVEL."""
 
 import sys
 from datetime import datetime, timezone
@@ -24,9 +24,12 @@ class LogService:
     def debug(self, message: str) -> None:
         self._write("debug", message)
 
+    def trace(self, message: str) -> None:
+        self._write("trace", message)
+
     def _write(self, level: str, message: str) -> None:
         if _LEVELS[level] > _LEVELS[self.level]:
             return
         stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
         stream = sys.stderr if level == "error" else sys.stdout
-        print(f"{stamp} {level.upper()} {message}", file=stream)
+        print(f"{stamp} {level.upper()} {message}", file=stream, flush=True)

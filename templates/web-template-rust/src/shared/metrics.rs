@@ -21,7 +21,7 @@ pub fn http_request_started() {
 
 /// Count one finished request by method and HTTP status code.
 pub fn http_request_finished(method: &str, status: &str) {
-    let _ = HTTP_IN_FLIGHT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |in_flight| {
+    let _ = HTTP_IN_FLIGHT.try_update(Ordering::Relaxed, Ordering::Relaxed, |in_flight| {
         Some(in_flight.saturating_sub(1))
     });
     let mut requests = http_requests()

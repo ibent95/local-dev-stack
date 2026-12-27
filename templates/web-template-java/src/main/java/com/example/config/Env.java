@@ -3,6 +3,7 @@ package com.example.config;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * Shared environment readers and validators. Every method throws
@@ -30,6 +31,22 @@ public final class Env {
         }
         value = value.trim();
         return value.isEmpty() ? null : value;
+    }
+
+    /** Read a true/false (or 1/0) value, falling back when unset. */
+    public static boolean booleanValue(String name, boolean fallback) {
+        String value = setting(name);
+        if (value == null) {
+            return fallback;
+        }
+        String lowered = value.toLowerCase(Locale.ROOT);
+        if (lowered.equals("true") || lowered.equals("1")) {
+            return true;
+        }
+        if (lowered.equals("false") || lowered.equals("0")) {
+            return false;
+        }
+        throw new ConfigException(name + " must be true or false");
     }
 
     /** Read {@code name} as a TCP port. */
@@ -99,5 +116,26 @@ public final class Env {
         }
         throw new ConfigException(
                 name + " must use one of: " + String.join(", ", Arrays.asList(schemes)));
+    }
+
+    /** Read {@code name} as a whole number of at least {@code minimum}. */
+    public static int wholeNumber(String name, int fallback, int minimum) {
+        String value = setting(name);
+        if (value == null) {
+            return fallback;
+        }
+        try {
+            int number = Integer.parseInt(value);
+            if (number >= minimum) {
+                return number;
+            }
+        } catch (NumberFormatException ignored) {
+            // reported below
+        }
+        if (minimum > 0) {
+            throw new ConfigException(
+                    name + " must be a whole number of at least " + minimum);
+        }
+        throw new ConfigException(name + " must be a non-negative whole number");
     }
 }

@@ -4,13 +4,14 @@ import java.lang.reflect.Array;
 import java.util.Iterator;
 import java.util.Map;
 
-/** Minimal JSON encoder for the response envelope (no external dependency). */
-final class Json {
+/** Minimal JSON encoder for the response envelope (no reflection). */
+public final class Json {
 
     private Json() {
     }
 
-    static String encode(Object value) {
+    /** Encode a value (maps, iterables, arrays, primitives, strings) as JSON. */
+    public static String encode(Object value) {
         StringBuilder out = new StringBuilder();
         write(out, value);
         return out.toString();

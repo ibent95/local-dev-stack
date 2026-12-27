@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-Response = tuple[int, str, bytes]
+Response = tuple[int, dict[str, str], bytes]
 
 
 class ResponseService:
@@ -22,6 +22,10 @@ class ResponseService:
         return {"message": message, "status": status}
 
     def send(self, envelope: dict[str, Any]) -> Response:
-        """Turn an envelope into the handler's (status, type, body) tuple."""
+        """Turn an envelope into the handler's (status, headers, body) tuple."""
         body = json.dumps(envelope, separators=(",", ":")).encode()
-        return int(envelope["status"]), "application/json; charset=utf-8", body
+        return (
+            int(envelope["status"]),
+            {"Content-Type": "application/json; charset=utf-8"},
+            body,
+        )

@@ -30,6 +30,16 @@ public final class Utility {
         current = new Utility(logLevel);
     }
 
+    /** The configured logger. */
+    public Log log() {
+        return log;
+    }
+
+    /** The shared HTTP client. */
+    public Http http() {
+        return http;
+    }
+
     public String uuid() {
         return Common.uuid();
     }
@@ -38,8 +48,16 @@ public final class Utility {
         return Common.randomCode(length);
     }
 
+    public Map<String, Object> ok(Object data) {
+        return Response.ok(data, "OK");
+    }
+
     public Map<String, Object> ok(Object data, String message) {
         return Response.ok(data, message);
+    }
+
+    public Map<String, Object> created(Object data) {
+        return Response.created(data, "Created");
     }
 
     public Map<String, Object> created(Object data, String message) {
@@ -47,6 +65,10 @@ public final class Utility {
     }
 
     public Map<String, Object> error(String message, int status) {
+        return Response.error(message, status);
+    }
+
+    public Map<String, Object> error(int status, String message) {
         return Response.error(message, status);
     }
 

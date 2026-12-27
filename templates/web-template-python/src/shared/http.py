@@ -1,8 +1,18 @@
 """A small JSON-friendly HTTP client built on urllib."""
 
 import json
+from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+
+@dataclass(frozen=True)
+class HttpResult:
+    """One HTTP response returned by ``HttpService.request``."""
+
+    status: int
+    headers: dict[str, str]
+    body: bytes
 
 
 class HttpService:
@@ -11,9 +21,43 @@ class HttpService:
     def __init__(self, timeout: float = 10.0) -> None:
         self.timeout = timeout
 
+    def request(
+        self,
+        method: str,
+        url: str,
+        body: bytes | str | None = None,
+        headers: dict[str, str] | None = None,
+        timeout: float | None = None,
+    ) -> HttpResult:
+        """Send one request and return status, headers and body without raising on 4xx/5xx."""
+        data = body.encode() if isinstance(body, str) else body
+        request = Request(url, data=data, headers=dict(headers or {}), method=method)
+        try:
+            with urlopen(request, timeout=timeout or self.timeout) as response:
+                return HttpResult(
+                    response.status,
+                    {key.lower(): value for key, value in response.headers.items()},
+                    response.read(),
+                )
+        except HTTPError as error:
+            return HttpResult(
+                error.code,
+                {key.lower(): value for key, value in error.headers.items()},
+                error.read(),
+            )
+        except URLError as error:
+            raise RuntimeError(f"{method} {url} failed: {error.reason}") from error
+        except OSError as error:
+            raise RuntimeError(f"{method} {url} failed: {error}") from error
+
     def get(self, url: str, headers: dict[str, str] | None = None) -> str:
         """Send a GET request and return the response body."""
-        return self._request("GET", url, None, headers or {})
+        result = self.request("GET", url, headers=headers)
+        if not 200 <= result.status < 300:
+            raise RuntimeError(
+                f"GET {url} returned {result.status}: {result.body.decode(errors='replace')}"
+            )
+        return result.body.decode()
 
     def post_json(
         self,
@@ -23,23 +67,9 @@ class HttpService:
     ) -> str:
         """Send a JSON body and return the response body."""
         merged = {"Content-Type": "application/json", **(headers or {})}
-        return self._request("POST", url, json.dumps(body).encode(), merged)
-
-    def _request(
-        self,
-        method: str,
-        url: str,
-        body: bytes | None,
-        headers: dict[str, str],
-    ) -> str:
-        request = Request(url, data=body, headers=headers, method=method)
-        try:
-            with urlopen(request, timeout=self.timeout) as response:
-                return response.read().decode()
-        except HTTPError as error:
-            detail = error.read().decode(errors="replace")
+        result = self.request("POST", url, json.dumps(body).encode(), merged)
+        if not 200 <= result.status < 300:
             raise RuntimeError(
-                f"{method} {url} returned {error.code}: {detail}"
-            ) from error
-        except URLError as error:
-            raise RuntimeError(f"{method} {url} failed: {error.reason}") from error
+                f"POST {url} returned {result.status}: {result.body.decode(errors='replace')}"
+            )
+        return result.body.decode()

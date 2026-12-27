@@ -3,7 +3,7 @@
 #   dev  : docker compose up -d        (bind-mounted source, cargo-watch)
 #   prod : docker build --target prod  (release binary, templates compiled in)
 # =============================================================================
-FROM lds/rust-dev:1.96 AS dev
+FROM lds/rust-dev:1.99 AS dev
 WORKDIR /app
 COPY . .
 EXPOSE 3000
@@ -14,7 +14,7 @@ EXPOSE 3000
 CMD ["cargo", "watch", "--poll", "-w", "src", "-w", "config", "-w", "bootstrap", "-w", "migrations", "-w", "framework", "-w", "templates", "-w", "static/scss", "-w", "Cargo.toml", "-x", "run"]
 
 # --- prod: compile the dependencies once, then the actual app ----------------
-FROM lds/rust-dev:1.96 AS build
+FROM lds/rust-dev:1.99 AS build
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY framework/build.rs framework/build.rs

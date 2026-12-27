@@ -1,7 +1,7 @@
 # =============================================================================
 # Rust API — live reload via cargo-watch, from the shared base lds/rust-dev.
 # =============================================================================
-FROM lds/rust-dev:1.96 AS dev
+FROM lds/rust-dev:1.99 AS dev
 WORKDIR /app
 COPY . .
 EXPOSE 3000

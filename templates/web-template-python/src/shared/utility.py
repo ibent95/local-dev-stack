@@ -52,6 +52,9 @@ class Utility:
     def debug(self, message: str) -> None:
         self.log.debug(message)
 
+    def trace(self, message: str) -> None:
+        self.log.trace(message)
+
     def get(self, url: str, headers: dict[str, str] | None = None) -> str:
         return self.http.get(url, headers)
 

@@ -1,0 +1,7 @@
+# Pure-Python optional integrations. SQLite and the HTTP server use the
+# standard library only; these packages are imported when their feature is
+# enabled (PostgreSQL, MySQL/MariaDB, Redis, LDAP).
+pg8000>=1.31
+PyMySQL>=1.1
+redis>=5.0
+ldap3>=2.9

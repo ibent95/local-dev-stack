@@ -111,5 +111,5 @@ its URL in `config/`.
 ## Test
 
 ```powershell
-docker run --rm -v "$(cygpath -m "$PWD")":/app -w /app lds/rust-dev:1.96 cargo test --lib
+docker run --rm -v "$(cygpath -m "$PWD")":/app -w /app lds/rust-dev:1.99 cargo test --lib
 ```

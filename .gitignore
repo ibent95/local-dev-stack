@@ -46,3 +46,6 @@ configs/*/api/package-lock.json
 # project id)
 /.freebuff/*
 !/.freebuff/settings.json
+
+__pycache__/
+*.pyc
