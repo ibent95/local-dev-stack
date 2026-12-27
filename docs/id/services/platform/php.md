@@ -1,6 +1,6 @@
 # PHP multi-project host
 
-**Profile** `php` · **toggle** `LDS_ENABLE_PHP` · **image** `lds/php:8.4`
+**Profile** `php` · **toggle** `LDS_ENABLE_PHP` · **image** `lds/php:8.6`
 
 Satu container menjalankan php-fpm + nginx + supervisor dan melayani setiap folder di `PHP_PROJECTS_PATH` (default `./www`) sebagai `<folder>.test`, plus control panel, `/docs.php`, dan dua tool statis.
 
@@ -32,7 +32,7 @@ Reset: `./lds.sh restart php`
 - Dashboard, docs (`docs/`), dan tools di-mount ke container yang sama; override php.ini ada di `configs/php/`.
 - Untuk project framework pakai template (`./lds.sh new laravel mysite`) — template punya compose sendiri. Lihat [`06 · PHP projects`](../../06-php-multiproject.md).
 
-- Image dibangun sekali dengan `./lds.sh build-bases` (`lds/php:${PHP_VERSION}`, default `8.4`); rebuild setelah mengubah file base di `configs/php/`.
+- Image dibangun sekali dengan `./lds.sh build-bases` (`lds/php:${PHP_VERSION}`, default `8.6`); rebuild setelah mengubah file base di `configs/php/`.
 - Toggle supervisord: `ENABLE_PHP` dan `ENABLE_NGINX` aktif, `ENABLE_CRON` mati.
 - Container ini adalah catch-all vhost (`localhost` + regex `*.test`), jadi request yang tidak diklaim `VIRTUAL_HOST` lain akan mendarat di sini.
 

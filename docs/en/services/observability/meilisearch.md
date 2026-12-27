@@ -1,6 +1,6 @@
 # Meilisearch
 
-**Profile** `search` · **toggle** `LDS_ENABLE_SEARCH` · **image** `getmeili/meilisearch:v1.55.0`
+**Profile** `search` · **toggle** `LDS_ENABLE_SEARCH` · **image** `getmeili/meilisearch:v1.60.2`
 
 Typo-tolerant, as-you-type search and faceting — the small alternative to OpenSearch/Elasticsearch. MIT Community Edition only (no SSO/sharding).
 

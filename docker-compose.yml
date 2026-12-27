@@ -124,7 +124,7 @@ services:
   # ===========================================================================
   php:
     # Single base image lds/php = php-fpm + nginx + supervisor (./lds.sh build-bases).
-    image: lds/php:${PHP_VERSION:-8.4}
+    image: lds/php:${PHP_VERSION:-8.6}
     container_name: lds-php
     profiles: [php, all]
     restart: *restart
@@ -163,7 +163,7 @@ services:
       - ./configs/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./configs/php/php.ini:/usr/local/etc/php/conf.d/zz-custom.ini:ro
       - ./configs/php/opcache.ini:/usr/local/etc/php/conf.d/zz-opcache.ini:ro
-      - ./configs/php-app/fpm/www.conf:/etc/php/8.4/fpm/pool.d/www.conf:ro
+      - ./configs/php-app/fpm/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
     healthcheck:
       # Use 127.0.0.1 (NOT localhost): localhost also resolves to ::1 and busybox
       # wget tries IPv6 first, but nginx listens IPv4-only -> refused. Hit the cheap
@@ -2081,7 +2081,7 @@ services:
   # Uses the upstream image rather than DHI: the hardened runtime is shell-less,
   # so no in-container health probe is possible; this one ships curl.
   meilisearch:
-    image: ${MEILISEARCH_IMAGE:-getmeili/meilisearch}:${MEILISEARCH_VERSION:-v1.55.0}
+    image: ${MEILISEARCH_IMAGE:-getmeili/meilisearch}:${MEILISEARCH_VERSION:-v1.60.2}
     container_name: lds-meilisearch
     profiles: [search, all]
     restart: *restart
@@ -2095,6 +2095,9 @@ services:
       # MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY:-lds-dev-meili-master-key-change-me}
       MEILI_NO_ANALYTICS: "true"
       MEILI_HTTP_ADDR: 0.0.0.0:7700
+      # Migrate data/meilisearch from the previous image version on startup, so
+      # a version bump in .env does not leave the old database unusable.
+      MEILI_UPGRADE_DB: "true"
       VIRTUAL_HOST: ${MEILISEARCH_HOST:-meili.test}
       VIRTUAL_PORT: "7700"
       CERT_NAME: _.test

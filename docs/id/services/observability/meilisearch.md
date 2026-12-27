@@ -1,6 +1,6 @@
 # Meilisearch
 
-**Profile** `search` · **toggle** `LDS_ENABLE_SEARCH` · **image** `getmeili/meilisearch:v1.55.0`
+**Profile** `search` · **toggle** `LDS_ENABLE_SEARCH` · **image** `getmeili/meilisearch:v1.60.2`
 
 Pencarian toleran typo dan faceting — alternatif ringan OpenSearch/Elasticsearch. Hanya MIT Community Edition (tanpa SSO/sharding).
 

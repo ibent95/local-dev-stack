@@ -116,7 +116,7 @@ subdone() { printf -- '-------- up: %s: done --------\n' "$SUB"; }
 # The php/all profile needs the lds/php base image — build it once if missing.
 case " ${profiles[*]} " in
   *" php "*|*" all "*)
-    if ! docker image inspect "lds/php:${PHP_VERSION:-8.4}" >/dev/null 2>&1; then
+    if ! docker image inspect "lds/php:${PHP_VERSION:-8.6}" >/dev/null 2>&1; then
       sub "build lds/php base (first run)"
       ( cd "$ROOT" && docker buildx bake -f docker-bake.hcl --load php )
       subdone

@@ -123,7 +123,7 @@ if defined KC_SEL (
 )
 
 REM The php/all profile needs the lds/php base image - build it once if missing.
-if "%PHP_VERSION%"=="" set "PHP_VERSION=8.4"
+if "%PHP_VERSION%"=="" set "PHP_VERSION=8.6"
 echo %PROFILES% | findstr /I /C:"php" /C:"all" >nul
 if not errorlevel 1 (
   docker image inspect "lds/php:%PHP_VERSION%" >nul 2>&1 || (
