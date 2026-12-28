@@ -60,6 +60,7 @@ call :pathvar "%TECH%"
 if "%PVAR%"=="" ( echo Don't know where to put "%TECH%" projects. & goto end )
 set "BASE=!%PVAR%!"
 if "%BASE%"=="" set "BASE=.\projects\%TECH%"
+if not exist "%BASE%\" mkdir "%BASE%"
 set "DEST=%BASE%\%NAME%"
 if exist "%DEST%\" ( echo Already exists: %DEST% & goto end )
 
@@ -86,10 +87,17 @@ if exist "%DEST%\docker-compose.yml" (
   if "%TZ%"=="" set "TZ=Asia/Jakarta"
   findstr /c:"VIRTUAL_HOST" "%DEST%\docker-compose.yml" >nul 2>&1
   if not errorlevel 1 (
-    findstr /b /c:"APP_HOST=" "%DEST%\.env" >nul 2>&1
-    if errorlevel 1 (>> "%DEST%\.env" echo APP_HOST=%HOST%)
-    if /I not "%HOST%"=="%NAME%.test" powershell -NoProfile -Command "$p='%DEST%\.env'; $l=@(Get-Content -LiteralPath $p); $l=$l -replace '^APP_HOST=.*$','APP_HOST=%HOST%'; [IO.File]::WriteAllLines($p,$l)"
-  )
+      if /I "%TECH%"=="goravel" (
+        REM Goravel uses APP_HOST as bind address; the public host is APP_PUBLIC_HOST.
+        findstr /b /c:"APP_PUBLIC_HOST=" "%DEST%\.env" >nul 2>&1
+        if errorlevel 1 (>> "%DEST%\.env" echo APP_PUBLIC_HOST=%HOST%)
+        if /I not "%HOST%"=="%NAME%.test" powershell -NoProfile -Command "$p='%DEST%\.env'; $l=@(Get-Content -LiteralPath $p); $l=$l -replace '^APP_PUBLIC_HOST=.*$','APP_PUBLIC_HOST=%HOST%'; [IO.File]::WriteAllLines($p,$l)"
+      ) else (
+        findstr /b /c:"APP_HOST=" "%DEST%\.env" >nul 2>&1
+        if errorlevel 1 (>> "%DEST%\.env" echo APP_HOST=%HOST%)
+        if /I not "%HOST%"=="%NAME%.test" powershell -NoProfile -Command "$p='%DEST%\.env'; $l=@(Get-Content -LiteralPath $p); $l=$l -replace '^APP_HOST=.*$','APP_HOST=%HOST%'; [IO.File]::WriteAllLines($p,$l)"
+      )
+    )
   findstr /b /c:"TZ=" "%DEST%\.env" >nul 2>&1
   if errorlevel 1 (>> "%DEST%\.env" echo TZ=!TZ!)
 )
@@ -103,6 +111,7 @@ goto end
 :pathvar
 set "PVAR="
 if /I "%~1"=="go" set "PVAR=GO_PROJECTS_PATH"
+if /I "%~1"=="goravel" set "PVAR=GO_PROJECTS_PATH"
 if /I "%~1"=="laravelgo" set "PVAR=GO_PROJECTS_PATH"
 if /I "%~1"=="buffalo" set "PVAR=GO_PROJECTS_PATH"
 if /I "%~1"=="beego" set "PVAR=GO_PROJECTS_PATH"
@@ -141,7 +150,7 @@ exit /b
 :usage
 echo Usage: lds new ^<type^> ^<name^> [host]
 echo   type: php ^| ^<tech^> ^| ^<role^>-^<tech^>   (role = svc^|web^|cron; bare tech -^> web)
-echo   tech: go rust loco node python java php buffalo beego express flask fastapi django
+echo   tech: go goravel rust loco node python java php buffalo beego express flask fastapi django
 echo         laravel laravelgo laravelrust symfony slim webman codeigniter cakephp
 echo         springboot micronaut quarkus vaadin angular react
 echo   (bare php = plain mass-vhost folder; web-php = native PHP web template)
@@ -153,8 +162,11 @@ echo   lds new web-php myshop
 echo   lds new svc-python rates
 echo   lds new web-laravel shop shop.test
 echo   lds new cron-python nightly-report
+echo   lds new cron-rust nightly-report
 echo   lds new cron-hop my-etl-project
+echo   lds new cron-pdi my-pdi-project
 echo   lds new web-superset my-bi-dashboard
+echo   lds new web-grafana my-metrics
 goto end
 
 :end
