@@ -1,5 +1,5 @@
-# web-template-webman — single long-running service. Requires the stack proxy: ./lds.sh up proxy
-# Scaffold into ./src first (see README).
+# web-template-webman — single long-running service. Requires the stack proxy:
+#   ./lds.sh up proxy
 name: web-template-webman
 
 services:
@@ -15,6 +15,7 @@ services:
       TZ: ${TZ:-Asia/Jakarta}
     volumes:
       - ./src:/app
+      - webman-vendor:/app/vendor
     expose:
       - "8787"
     networks: [lds-network]
@@ -22,3 +23,6 @@ services:
 networks:
   lds-network:
     external: true
+
+volumes:
+  webman-vendor:
