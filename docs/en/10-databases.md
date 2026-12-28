@@ -11,9 +11,10 @@
 - **MongoDB** — replica set `rs0` + `root`/`app` users (via `mongo-init`)
 
 The other engines are bring-your-own schema: **MariaDB** (`mariadb:3306`),
-**SQL Server** (`mssql:1433`, `sa` login) and **Oracle** (`oracle:1521`, `SYS`/
-`SYSTEM`) are pre-configured with the credentials in `.env` — create your own
-DBs inside them as needed. All share the same `app`/`app` defaults where
+**SQL Server** (`mssql:1433`, `sa` login), **Oracle** (`oracle:1521`, `SYS`/
+`SYSTEM`) and **Cassandra** (`cassandra:9042`, no auth) are pre-configured with
+the credentials in `.env` — create your own DBs/keyspaces inside them as
+needed. All share the same `app`/`app` defaults where
 applicable.
 
 ## Custom init SQL
@@ -26,4 +27,5 @@ To re-run them, wipe the volume first: `./lds.sh down -v` then `./lds.sh up`.
 
 From any container on `lds-network`, reach the databases by hostname:
 `mysql:3306`, `mariadb:3306`, `postgres:5432`, `mssql:1433`, `oracle:1521`,
-`mongo:27017`, `redis:6379`, `valkey:6379`, `memcached:11211`, `rabbitmq:5672`.
+`mongo:27017`, `redis:6379`, `valkey:6379`, `memcached:11211`, `cassandra:9042`,
+`rabbitmq:5672`.

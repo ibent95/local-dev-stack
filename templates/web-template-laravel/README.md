@@ -1,73 +1,83 @@
-# web-template-laravel
+<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-Laravel full-stack in **one container**, with **supervisord** orchestrating the
-programs (php-fpm + nginx + queue + scheduler + Vite). Routed at
-`http://web-template-laravel.test`.
+<p align="center">
+<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+</p>
 
-> API counterpart: `svc-template-laravel`.
+## Local development with LDS
 
-## Programs (toggle via env)
+This is a Laravel 13 app meant to run inside the **local-dev-stack** (LDS) proxy.
 
-Each supervisord program starts only if its env var is `true` (defaults set in
-the Dockerfile; override in `.env` or compose):
-
-<table>
-<thead>
-<tr>
-<th>Env var</th>
-<th>Program</th>
-<th>Default</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>`ENABLE_PHP`</td>
-<td>php-fpm</td>
-<td>`true`</td>
-</tr>
-<tr>
-<td>`ENABLE_NGINX`</td>
-<td>nginx (serves `public/`)</td>
-<td>`true`</td>
-</tr>
-<tr>
-<td>`ENABLE_QUEUE`</td>
-<td>`php artisan queue:work`</td>
-<td>`false`</td>
-</tr>
-<tr>
-<td>`ENABLE_SCHEDULER`</td>
-<td>`php artisan schedule:run` loop</td>
-<td>`false`</td>
-</tr>
-<tr>
-<td>`ENABLE_VITE`</td>
-<td>`npm run dev` (HMR)</td>
-<td>`false`</td>
-</tr>
-</tbody>
-</table>
-
-## 1. Scaffold Laravel (once)
+From the stack root (one-time, to start the proxy/DNS):
 
 ```bash
-../../scripts/run/up.sh proxy
-docker compose build
-docker compose run --rm app bash -lc "rm -f .gitkeep && composer create-project laravel/laravel ."
+./lds.sh up proxy
 ```
 
-## 2. Run
+Then, from this folder (or a project scaffolded with `lds new web-laravel <name>`):
 
 ```bash
-docker compose up -d                       # web only
-ENABLE_QUEUE=true ENABLE_SCHEDULER=true docker compose up -d   # + workers
+composer install      # vendor/ is gitignored
+npm ci                # node_modules/ is gitignored
+docker compose up -d --build
 ```
 
-Point `src/.env` at the stack DB/Redis (host `mysql`/`postgres`/`redis`). All
-program logs stream to `docker compose logs -f app`.
+Open <http://web-template-laravel.test> (or `http://<name>.test` for a scaffolded project).
 
-## Production image
+- The container runs php-fpm + nginx on the shared `lds/php:8.6` base; nginx proxies to it through `VIRTUAL_HOST`.
+- Queue, scheduler and Vite are optional programs toggled by `ENABLE_QUEUE`, `ENABLE_SCHEDULER` and `ENABLE_VITE` (default `false`).
+- The default database is SQLite (`database/database.sqlite`, already migrated). For PostgreSQL/MySQL, set the usual `DB_*` variables and run `php artisan migrate`.
+- `APP_URL` should match the public URL (e.g. `http://web-template-laravel.test`).
+
+## About Laravel
+
+Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+
+- [Simple, fast routing engine](https://laravel.com/docs/routing).
+- [Powerful dependency injection container](https://laravel.com/docs/container).
+- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
+- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
+- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
+- [Robust background job processing](https://laravel.com/docs/queues).
+- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+
+Laravel is accessible, powerful, and provides tools required for large, robust applications.
+
+## Learning Laravel
+
+Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+
+In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+
+You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+
+## Agentic Development
+
+Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
 
 ```bash
-docker build --target prod -t web-laravel:prod .
+composer require laravel/boost --dev
+
+php artisan boost:install
 ```
+
+Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+
+## Contributing
+
+Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+
+## Code of Conduct
+
+In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+
+## Security Vulnerabilities
+
+If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+
+## License
+
+The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

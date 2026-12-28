@@ -31,7 +31,7 @@ REM "all". Canonical profile order; each maps to LDS_ENABLE_<NAME> (matched
 REM case-insensitively).
 if "%PROFILES%"=="" (
   set "PROFILES="
-  for %%p in (proxy php mysql mariadb mssql oracle postgres mongo redis valkey memcached rabbitmq kafka phpcacheadmin dbx soketi centrifugo mqtt drawdb hop superset metabase hoppscotch plane semgrep zap trivy crg vaultwarden mail penpot instatic analytics tasks wiki openwa headlessx playwright erpnext rustfs duckdb trino snapotter imgcompress drawio lldap openldap monitoring) do (
+  for %%p in (proxy php mysql mariadb mssql oracle postgres mongo redis valkey memcached cassandra rabbitmq kafka phpcacheadmin dbx soketi centrifugo mqtt drawdb hop superset metabase hoppscotch plane semgrep sherlock zap trivy sonarqube crg vaultwarden mail penpot instatic analytics tasks wiki openwa headlessx playwright erpnext rustfs duckdb trino snapotter imgcompress drawio lldap openldap search keycloak monitoring) do (
     set "VAL="
     if exist .env for /f "usebackq eol=# tokens=1,* delims==" %%a in (".env") do if /I "%%a"=="LDS_ENABLE_%%p" set "VAL=%%b"
     set "VAL=!VAL: =!"
@@ -90,8 +90,40 @@ if defined PENPOT_SEL (
   echo Penpot public URI resolved to !PENPOT_PUBLIC_URI! ^(scheme: !SCHEME!^).
 )
 
+REM Keycloak pins its public URL (KC_HOSTNAME = KEYCLOAK_PUBLIC_URL) and the
+REM admin console builds its third-party-cookie check iframe from that exact
+REM URL. The console page serves CSP frame-src 'self', so any scheme/host
+REM mismatch between the page origin and KEYCLOAK_PUBLIC_URL blocks the iframe
+REM and keycloak.js dies with "Timeout when waiting for 3rd party check iframe
+REM message." Keep the pinned URL on the active edge scheme; the HTTPS overlay
+REM 301s http://auth.test -> https://auth.test so every entry converges on it.
+set "KC_SEL="
+echo %PROFILES% | findstr /I /C:"keycloak" /C:"all" >nul && set "KC_SEL=1"
+if defined KC_SEL (
+  set "SCHEME=http"
+  if "!HTTPS_ACTIVE!"=="1" set "SCHEME=https"
+  set "KC_HOST_VAL="
+  set "KC_URL_VAL="
+  if exist .env for /f "usebackq eol=# tokens=1,* delims==" %%a in (".env") do (
+    if /I "%%a"=="KEYCLOAK_HOST" set "KC_HOST_VAL=%%b"
+    if /I "%%a"=="KEYCLOAK_PUBLIC_URL" set "KC_URL_VAL=%%b"
+  )
+  set "KC_HOST_VAL=!KC_HOST_VAL: =!"
+  if "!KC_HOST_VAL!"=="" set "KC_HOST_VAL=auth.test"
+  if "!KC_URL_VAL!"=="" set "KC_URL_VAL=http://!KC_HOST_VAL!"
+  if /I "!KC_URL_VAL:~0,8!"=="https://" (
+    if /I "!SCHEME!"=="http" set "KC_URL_VAL=http://!KC_URL_VAL:~8!"
+  ) else if /I "!KC_URL_VAL:~0,7!"=="http://" (
+    if /I "!SCHEME!"=="https" set "KC_URL_VAL=https://!KC_URL_VAL:~7!"
+  ) else (
+    set "KC_URL_VAL=!SCHEME!://!KC_HOST_VAL!"
+  )
+  set "KEYCLOAK_PUBLIC_URL=!KC_URL_VAL!"
+  echo Keycloak public URL resolved to !KEYCLOAK_PUBLIC_URL! ^(scheme: !SCHEME!^).
+)
+
 REM The php/all profile needs the lds/php base image - build it once if missing.
-if "%PHP_VERSION%"=="" set "PHP_VERSION=8.4"
+if "%PHP_VERSION%"=="" set "PHP_VERSION=8.6"
 echo %PROFILES% | findstr /I /C:"php" /C:"all" >nul
 if not errorlevel 1 (
   docker image inspect "lds/php:%PHP_VERSION%" >nul 2>&1 || (
@@ -245,6 +277,16 @@ if not errorlevel 1 (
   call :subdone
 )
 
+REM Ensure the SonarQube DB/user exists (SonarQube migrates its own schema on
+REM first boot; this only provisions the empty DB + owner role, so it works even
+REM when the shared postgres volume predates the lds_sonarqube spec).
+echo %PROFILES% | findstr /I /C:"sonarqube" /C:"all" >nul
+if not errorlevel 1 (
+  call :sub "sonarqube-init"
+  call "%~dp0sonarqube-init.bat"
+  call :subdone
+)
+
 REM Initiate the Mongo replica set + users (single-node RS for CDC).
 echo %PROFILES% | findstr /I /C:"mongo" /C:"all" >nul
 if not errorlevel 1 (
@@ -277,6 +319,14 @@ echo %PROFILES% | findstr /I /C:"trivy" /C:"all" >nul
 if not errorlevel 1 (
   call :sub "trivy-scan: pre-pull scanner image"
   docker compose !CFILES! --profile trivy-scan pull trivy-scan
+  call :subdone
+)
+
+REM Pre-pull the SonarQube scanner (same rationale as semgrep-scan above).
+echo %PROFILES% | findstr /I /C:"sonarqube" /C:"all" >nul
+if not errorlevel 1 (
+  call :sub "sonar-scanner: pre-pull scanner image"
+  docker compose !CFILES! --profile sonar-scanner pull sonar-scanner
   call :subdone
 )
 

@@ -1,6 +1,6 @@
 # Laravel full-stack — one container, supervisord runs php-fpm + nginx
 # (+ optional queue / scheduler / vite). Requires the stack proxy: ./lds.sh up proxy
-# Scaffold real Laravel into ./src first (see README).
+# The Laravel app is in the project root (see README).
 name: web-template-laravel
 
 services:
@@ -18,7 +18,7 @@ services:
       ENABLE_SCHEDULER: "${ENABLE_SCHEDULER:-false}"
       ENABLE_VITE: "${ENABLE_VITE:-false}"
     volumes:
-      - ./src:/var/www/html
+      - .:/var/www/html
     expose:
       - "80"
     networks: [lds-network]

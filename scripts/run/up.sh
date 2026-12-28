@@ -35,7 +35,7 @@ if [ $# -gt 0 ]; then
 else
   profiles=()
   # Canonical profile order; each maps to LDS_ENABLE_<UPPER>=true in .env.
-  for p in proxy php mysql mariadb mssql oracle postgres mongo redis valkey memcached rabbitmq kafka phpcacheadmin dbx soketi centrifugo mqtt drawdb hop superset metabase hoppscotch plane semgrep zap trivy crg vaultwarden mail penpot instatic analytics tasks wiki openwa headlessx playwright erpnext rustfs duckdb trino snapotter imgcompress drawio lldap openldap monitoring; do
+  for p in proxy php mysql mariadb mssql oracle postgres mongo redis valkey memcached cassandra rabbitmq kafka phpcacheadmin dbx soketi centrifugo mqtt drawdb hop superset metabase hoppscotch plane semgrep sherlock zap trivy sonarqube crg vaultwarden mail penpot instatic analytics tasks wiki openwa headlessx playwright erpnext rustfs duckdb trino snapotter imgcompress drawio lldap openldap search keycloak monitoring; do
     var="LDS_ENABLE_$(printf '%s' "$p" | tr '[:lower:]' '[:upper:]')"
     val="$(grep -E "^[[:space:]]*${var}=" .env 2>/dev/null | tail -1 | cut -d= -f2- | sed 's/#.*//' | tr -d '[:space:]\r')"
     case "$val" in
@@ -84,6 +84,30 @@ case " ${profiles[*]} " in
     ;;
 esac
 
+# Keycloak pins its public URL (KC_HOSTNAME = KEYCLOAK_PUBLIC_URL), and the
+# admin console builds its third-party-cookie check iframe from that exact URL.
+# The console page serves CSP `frame-src 'self'`, so any scheme/host mismatch
+# between the page origin and KEYCLOAK_PUBLIC_URL blocks the iframe and
+# keycloak.js dies with "Timeout when waiting for 3rd party check iframe
+# message." Keep the pinned URL on the active edge scheme; the HTTPS overlay
+# 301s http://auth.test -> https://auth.test so every entry converges on it.
+case " ${profiles[*]} " in
+  *" keycloak "*|*" all "*)
+    kc_host="$(grep -E '^[[:space:]]*KEYCLOAK_HOST=' .env 2>/dev/null | tail -1 | cut -d= -f2- | sed 's/#.*//' | tr -d '[:space:]\r')"
+    [ -n "$kc_host" ] || kc_host="auth.test"
+    kc_url="$(grep -E '^[[:space:]]*KEYCLOAK_PUBLIC_URL=' .env 2>/dev/null | tail -1 | cut -d= -f2- | sed 's/#.*//' | tr -d '\r')"
+    [ -n "$kc_url" ] || kc_url="http://${kc_host}"
+    scheme="http"; [ "$HTTPS_ACTIVE" -eq 1 ] && scheme="https"
+    if printf '%s' "$kc_url" | grep -Eq '^https?://'; then
+      kc_url="$(printf '%s' "$kc_url" | sed -E "s#^https?://#${scheme}://#")"
+    else
+      kc_url="${scheme}://${kc_host}"
+    fi
+    export KEYCLOAK_PUBLIC_URL="$kc_url"
+    echo "Keycloak public URL resolved to ${KEYCLOAK_PUBLIC_URL} (scheme: ${scheme})."
+    ;;
+esac
+
 # --- sub-step banners (subordinate to start's [n/5] banners) ---------------
 SUB=""
 sub()     { SUB="$1"; printf '\n-------- up: %s --------\n' "$1"; }
@@ -92,7 +116,7 @@ subdone() { printf -- '-------- up: %s: done --------\n' "$SUB"; }
 # The php/all profile needs the lds/php base image — build it once if missing.
 case " ${profiles[*]} " in
   *" php "*|*" all "*)
-    if ! docker image inspect "lds/php:${PHP_VERSION:-8.4}" >/dev/null 2>&1; then
+    if ! docker image inspect "lds/php:${PHP_VERSION:-8.6}" >/dev/null 2>&1; then
       sub "build lds/php base (first run)"
       ( cd "$ROOT" && docker buildx bake -f docker-bake.hcl --load php )
       subdone
@@ -229,6 +253,13 @@ case " ${profiles[*]} " in
   *" trino "*|*" all "*) sub "hive-metastore-init"; "$ROOT/scripts/run/hive-metastore-init.sh" || true; subdone ;;
 esac
 
+# Ensure the SonarQube DB/user exists (SonarQube migrates its own schema on
+# first boot; this only provisions the empty DB + owner role, so it works even
+# when the shared postgres volume predates the lds_sonarqube spec).
+case " ${profiles[*]} " in
+  *" sonarqube "*|*" all "*) sub "sonarqube-init"; "$ROOT/scripts/run/sonarqube-init.sh" || true; subdone ;;
+esac
+
 # Initiate the Mongo replica set + users (single-node RS for CDC).
 case " ${profiles[*]} " in
   *" mongo "*|*" all "*) sub "mongo-init"; "$ROOT/scripts/run/mongo-init.sh" || true; subdone ;;
@@ -255,6 +286,14 @@ case " ${profiles[*]} " in
   *" trivy "*|*" all "*)
     sub "trivy-scan: pre-pull scanner image"
     docker compose "${compose_files[@]}" --profile trivy-scan pull trivy-scan || true
+    subdone ;;
+esac
+
+# Pre-pull the SonarQube scanner (same rationale as semgrep-scan above).
+case " ${profiles[*]} " in
+  *" sonarqube "*|*" all "*)
+    sub "sonar-scanner: pre-pull scanner image"
+    docker compose "${compose_files[@]}" --profile sonar-scanner pull sonar-scanner || true
     subdone ;;
 esac
 

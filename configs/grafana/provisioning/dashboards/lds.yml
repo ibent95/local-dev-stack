@@ -1,0 +1,15 @@
+# Grafana dashboard provisioning — LDS monitoring dashboards.
+# Mounted read-only at /etc/grafana/provisioning/dashboards/ (see the `grafana`
+# service in docker-compose.yml). Auto-imports on Grafana start; edits apply on
+# `lds restart monitoring`.
+apiVersion: 1
+
+providers:
+  - name: lds-dashboards
+    folder: LDS
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

@@ -1,6 +1,9 @@
 
 # Local env at root level — never commit secrets
 /.env
+**/.env
+**/.env.local
+**/.env.*.local
 
 # Project folders (mount point for your code) — keep only the sample
 /www/*
@@ -31,3 +34,18 @@ configs/*/api/package-lock.json
 # AI CLI / inference local databases
 *.db
 *.db-*
+
+# Build output — never commit compiled artifacts (Cargo/target, Maven/target).
+# desktop/dioxus/target was tracked by accident (3,473 files, 1.85 GB).
+/desktop/*/target/
+/desktop/*/*/target/
+
+
+# Freebuff Desktop local state — tool-managed, per-machine (only the shared
+# skill preload list is committed; its own .gitignore says not to commit the
+# project id)
+/.freebuff/*
+!/.freebuff/settings.json
+
+__pycache__/
+*.pyc

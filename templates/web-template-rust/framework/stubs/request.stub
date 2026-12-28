@@ -1,0 +1,19 @@
+use serde::Deserialize;
+
+use crate::error::AppError;
+
+/// Explicitly list accepted input fields and validate them before use.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct {{NamePascal}}Request {
+    pub id: i64,
+}
+
+impl {{NamePascal}}Request {
+    pub fn validate(&self) -> Result<(), AppError> {
+        if self.id <= 0 {
+            return Err(AppError::BadRequest("id must be a positive integer".to_owned()));
+        }
+        Ok(())
+    }
+}

@@ -53,7 +53,11 @@
 </tr>
 <tr>
 <td>`tools &lt;sub&gt;`</td>
-<td>`semgrep [path\|clear]` — run/clear Semgrep report · `trivy [path\|clear]` / `trivy image &lt;name&gt;` — run/clear Trivy report · `crg &lt;path&gt; [name]` — build a code-review-graph + export it; view at `semgrep.test` / `trivy.test` / `crg.test` · `playwright &lt;…&gt;` — alias for `lds playwright` (see below)</td>
+<td>`semgrep [path\|clear]` — run/clear Semgrep report · `sherlock &lt;username&gt; [options...]` — run the official Sherlock CLI (web UI at `sherlock.test`) · `trivy [path\|clear]` / `trivy image &lt;name&gt;` — run/clear Trivy report · `sonar [path\|token\|reset] [key]` — run a SonarQube scan / refresh the analyzer token / restore the admin login · `crg &lt;path&gt; [name]` — build a code-review-graph + export it; view at `semgrep.test` / `trivy.test` / `sonarqube.test` / `crg.test` · `playwright &lt;…&gt;` — alias for `lds playwright` (see below)</td>
+</tr>
+<tr>
+<td>`openvas &lt;sub&gt;`</td>
+<td>`start` · `stop` · `restart` · `logs` · `ps` · `pull` — the OpenVAS/Greenbone CE companion (out-of-stack, heavy; UI `localhost:9392` / `openvas.test`)</td>
 </tr>
 <tr>
 <td>`playwright &lt;sub&gt;`</td>
@@ -62,6 +66,14 @@
 <tr>
 <td>`certs [--force]`</td>
 <td>mint the wildcard `*.test` dev TLS cert (for the `LDS_ENABLE_HTTPS` overlay)</td>
+</tr>
+<tr>
+<td>`backup [--only a,b] [--volumes] [--keep N] [--list]`</td>
+<td>dump every **running** database (MySQL, MariaDB, Postgres, Mongo, Redis, Valkey, SQL Server) into `data/backups/<timestamp>/` with a checksum manifest; `--volumes` also tarballs tool volumes, `--list` shows folders, `--keep N` prunes</td>
+</tr>
+<tr>
+<td>`restore [<folder>] [--only a,b] [--yes]`</td>
+<td>replay such a folder into the running stack (**overwrites data**; defaults to the newest folder). Restore into a freshly removed stack for an exact result</td>
 </tr>
 <tr>
 <td>`hosts-sync`</td>

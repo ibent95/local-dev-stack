@@ -3,7 +3,7 @@
 # =============================================================================
 # Docker Hardened Image (DHI) dev flavor — ships the Go toolchain + a shell.
 ARG DHI_REGISTRY=dhi.io
-ARG GO_VERSION=1.26
+ARG GO_VERSION=1.27
 FROM ${DHI_REGISTRY}/golang:${GO_VERSION}-alpine3.24-dev
 
 # DHI defaults to a non-root user; build steps below need root.

@@ -41,6 +41,7 @@ $serviceGroups = [
         'MongoDB'    => ['mongo', 27017],
         'SQL Server' => ['mssql', 1433],
         'Oracle'     => ['oracle', 1521],
+        'Cassandra'  => ['cassandra', 9042],
         'RabbitMQ'   => ['rabbitmq', 5672],
         'DuckDB'     => ['duckdb', null], // embedded file engine — no network port
     ],
@@ -97,6 +98,7 @@ $uiGroups = [
     ],
     'Browser automation & scraping' => [
         ['label' => 'HeadlessX',     'desc' => 'undetected browser automation · API :4516 · MCP /mcp', 'url' => '//headlessx.test', 'alt' => 'localhost:4515', 'health' => ['headlessx-web', 3000]],
+        ['label' => 'Sherlock',      'desc' => 'username search · public profiles', 'url' => '//sherlock.test', 'alt' => 'localhost:4550', 'health' => ['sherlock', 8080]],
     ],
     'Design' => [
         ['label' => 'Penpot',        'desc' => 'collaborative design',    'url' => '//penpot.test',     'alt' => 'localhost:4518', 'health' => ['penpot-frontend', 8080]],
@@ -126,11 +128,26 @@ $uiGroups = [
     'Monitoring & observability' => [
         ['label' => 'Grafana',       'desc' => 'dashboards · no login (anonymous)', 'url' => '//grafana.test',    'alt' => 'localhost:4532', 'health' => ['grafana', 3000]],
         ['label' => 'Prometheus',    'desc' => 'metrics TSDB · targets & queries', 'url' => '//prometheus.test', 'alt' => 'localhost:4533', 'health' => ['prometheus', 9090]],
+        ['label' => 'Loki',          'desc' => 'logs · every container (Explore → Loki)', 'url' => '//loki.test', 'alt' => 'localhost:4547', 'health' => ['loki', 3100]],
+        ['label' => 'Tempo',         'desc' => 'traces · OTLP 4317/4318 (Explore → Tempo)', 'url' => '//tempo.test', 'alt' => 'localhost:4548', 'health' => ['tempo', 3200]],
+        ['label' => 'cAdvisor',      'desc' => 'per-container CPU / memory / network', 'url' => 'http://localhost:4534', 'alt' => 'localhost:4534', 'health' => ['cadvisor', 8080]],
+    ],
+    'Search & identity' => [
+        ['label' => 'Meilisearch',   'desc' => 'search dashboard · no login in dev', 'url' => '//meili.test/', 'alt' => 'localhost:4545', 'health' => ['meilisearch', 7700]],
+        // Keycloak has NO direct-port alt link: the console pins its origin in
+        // KEYCLOAK_PUBLIC_URL, and opening it via localhost:4546 makes its
+        // 3rd-party-cookie iframe cross-origin (CSP frame-src 'self') — the
+        // "Timeout when waiting for 3rd party check iframe message." error.
+        ['label' => 'Keycloak',      'desc' => 'OIDC/OAuth2 · issuer /realms/lds · admin/admin', 'url' => '//auth.test/admin/', 'alt' => null, 'health' => ['keycloak', 9000]],
     ],
     'Code & security quality scanner' => [
-        ['label' => 'Semgrep',       'desc' => 'SAST · SARIF viewer',     'url' => '//semgrep.test',    'alt' => 'localhost:4505', 'health' => ['semgrep', 8080]],
+        ['label' => 'Semgrep',       'desc' => 'SAST · findings dashboard', 'url' => '//semgrep.test',    'alt' => 'localhost:4505', 'health' => ['semgrep', 8080]],
         ['label' => 'Trivy',         'desc' => 'CVE scanner · containers & deps', 'url' => '//trivy.test', 'alt' => 'localhost:4511', 'health' => ['trivy', 8080]],
+        ['label' => 'SonarQube',     'desc' => 'code quality · bugs · quality gates', 'url' => '//sonarqube.test', 'alt' => 'localhost:4544', 'health' => ['sonarqube', 9000]],
+        ['label' => 'SonarQube report', 'desc' => 'printable full report · all measures · issues · files', 'url' => '/sonar-report.php', 'alt' => null, 'health' => null],
+        ['label' => 'Semgrep report', 'desc' => 'Semgrep SARIF viewer · findings dashboard', 'url' => '//semgrep-report.test', 'alt' => 'localhost:4505', 'health' => ['semgrep', 8080]],
         ['label' => 'OWASP ZAP',     'desc' => 'DAST · web app scanner',  'url' => '//zap.test/zap',    'alt' => 'localhost:4510', 'health' => ['zap', 8080]],
+        ['label' => 'OpenVAS',       'desc' => 'DAST · Greenbone CE companion · first feed sync is slow', 'url' => '//openvas.test', 'alt' => 'localhost:9392', 'health' => ['lds-openvas-web', 9392]],
         ['label' => 'code-review-graph', 'desc' => 'AI code graph · blast-radius', 'url' => '//crg.test', 'alt' => 'localhost:4530', 'health' => ['crg', 8080]],
     ],
     'Testing tools' => [

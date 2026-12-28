@@ -14,18 +14,22 @@
 # admin UIs → data tools → web utilities → LDS apps → … → realtime brokers →
 # Kafka (heaviest, off by default).
 # Profiles: proxy | php | mysql | mariadb | mssql | oracle | postgres | mongo | redis | valkey | memcached |
-#           phpcacheadmin | dbx | drawdb | hop | superset | metabase | hoppscotch | plane |
-#           semgrep | zap | trivy | crg |
+#           cassandra | phpcacheadmin | dbx | drawdb | hop | superset | metabase | hoppscotch | plane |
+#           semgrep | sherlock | zap | trivy | crg |
 #           vaultwarden | mail | penpot | instatic | analytics | tasks | wiki |
 #           soketi | centrifugo | mqtt | kafka | openwa | rustfs | headlessx |
 #           playwright | erpnext | duckdb | trino | hive-metastore |
-#           snapotter | imgcompress | drawio | lldap | openldap | monitoring | all
+#           snapotter | imgcompress | drawio | lldap | openldap | search | keycloak |
+#           monitoring | all
 #
 # Host port layout (all in the 44xx-45xx block):
-#   4400-4419  Databases      (MySQL, MariaDB, MSSQL, Oracle, Postgres, Mongo, Redis, Valkey, Memcached)
+#   4400-4419  Databases      (MySQL, MariaDB, MSSQL, Oracle, Postgres, Mongo, Redis, Valkey, Memcached, Cassandra)
 #   4420-4439  Kafka          (Broker, Schema Registry, Connect, UI)
 #   4440-4449  Realtime       (Soketi, Centrifugo, Mosquitto, MQTTX)
 #   4450-4459  Query engines  (DuckDB, Trino)
+#   4545-4550  Search & identity (Meilisearch :4545, Keycloak :4546, Sherlock :4550) +
+#              observability UIs (Loki :4547, Tempo :4548); cAdvisor :4534,
+#              OTLP 4317/4318 published on loopback for host-run apps.
 #   4500-4543  Web UIs & apps (phpCacheAdmin, DBX, DrawDB, Hop, Superset, Metabase, Hoppscotch,
 #                             Plane, Semgrep, ZAP, Trivy, CRG, Vaultwarden, Mailpit, Penpot,
 #                             Instatic, HeadlessX, Playwright, ERPNext, OpenWA, RustFS, Analytics,
@@ -120,7 +124,7 @@ services:
   # ===========================================================================
   php:
     # Single base image lds/php = php-fpm + nginx + supervisor (./lds.sh build-bases).
-    image: lds/php:${PHP_VERSION:-8.4}
+    image: lds/php:${PHP_VERSION:-8.6}
     container_name: lds-php
     profiles: [php, all]
     restart: *restart
@@ -132,6 +136,13 @@ services:
       VIRTUAL_PORT: "80"
       ENABLE_PHP: "true"
       ENABLE_NGINX: "true"
+      # Optional SonarQube user token (My Account -> Security, or `lds tools
+      # sonar token`): /sonar-report.php sends it as `Authorization: Bearer` so
+      # the Web API returns rule descriptions — the "why this issue" + "how to
+      # fix" sections. Empty (default) = the report still works, but without
+      # those sections (anonymous API responses omit them). Never committed:
+      # .env is git-ignored.
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
     # Bound DNS retries: the __dashboard control panel probes every service, and a
     # DOWN service's name resolution (Docker embedded DNS forwarding upstream) can
     # otherwise take ~4s. timeout:1/attempts:1 caps that to ~1s so probes stay
@@ -152,7 +163,7 @@ services:
       - ./configs/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./configs/php/php.ini:/usr/local/etc/php/conf.d/zz-custom.ini:ro
       - ./configs/php/opcache.ini:/usr/local/etc/php/conf.d/zz-opcache.ini:ro
-      - ./configs/php-app/fpm/www.conf:/etc/php/8.4/fpm/pool.d/www.conf:ro
+      - ./configs/php-app/fpm/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
     healthcheck:
       # Use 127.0.0.1 (NOT localhost): localhost also resolves to ::1 and busybox
       # wget tries IPv6 first, but nginx listens IPv4-only -> refused. Hit the cheap
@@ -198,6 +209,10 @@ services:
       # Proxy-wide nginx overrides (client_max_body_size — nginx defaults to
       # 1m, which 413's uploads to SnapOtter & friends).
       - ./configs/proxy/proxy-wide.conf:/etc/nginx/conf.d/proxy-wide.conf:ro
+      # Per-vhost snippets, included by nginx-proxy inside each server block.
+      # Only used for hosts that ship no UI of their own (loki.test /
+      # tempo.test redirect their root to Grafana Explore).
+      - ./configs/proxy/vhost.d:/etc/nginx/vhost.d:ro
     # Aggressive DNS timeouts — the nginx-proxy resolver looks up upstream
     # container hostnames via Docker DNS. timeout:1 / attempts:1 ensures a DNS
     # hiccup doesn't stall the request for more than ~1s.
@@ -277,6 +292,34 @@ services:
       retries: 12
       start_period: 30s
     mem_limit: ${MYSQL_MEM_LIMIT:-1g}
+    networks: [lds-network]
+
+  # mysqld_exporter - Prometheus metrics for MySQL (profile: mysql, all)
+  mysqld-exporter:
+    image: percona/mysqld_exporter:0.18.0
+    container_name: lds-mysqld-exporter
+    profiles: [mysql, all]
+    restart: *restart
+    <<: *dns
+    command:
+      - --collector.global_status=on
+      - --collector.engine.condition=off
+      - --collector.info_schema.processlist=on
+      - --collector.info_schema.tables=on
+      - --collector.info_schema.tables_stats=on
+      - --collector.info_schema.trx=on
+      - --collector.info_schema.innodb_metrics=on
+      - --collector.info_schema.innodb_cmpmem=on
+      - --collector.perf_schema.table_io_waits=on
+      - --collector.perf_schema.table_lock_waits=on
+      - --collector.perf_schema.events_waits=on
+    environment:
+      MYSQL_USER: ${MYSQL_USER:-app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-app}
+      MYSQL_HOST: lds-mysql
+      MYSQL_PORT: "3306"
+    expose:
+      - "9104"
     networks: [lds-network]
 
   # ===========================================================================
@@ -390,7 +433,7 @@ services:
   postgres:
     image: ${DHI_REGISTRY:-dhi.io}/postgres:${POSTGRES_VERSION:-18.4-alpine3.24}
     container_name: lds-postgres
-    profiles: [postgres, analytics, tasks, wiki, openwa, trino, penpot, headlessx, erpnext, snapotter, hoppscotch, superset, metabase, plane, all]
+    profiles: [postgres, analytics, tasks, wiki, openwa, trino, penpot, headlessx, erpnext, snapotter, hoppscotch, superset, metabase, plane, sonarqube, keycloak, all]
     restart: *restart
     <<: *dns
     # Override entrypoint so we can init databases AFTER postgres starts.
@@ -479,6 +522,19 @@ services:
     mem_limit: ${POSTGRES_MEM_LIMIT:-512m}
     networks: [lds-network]
 
+  # postgres_exporter - Prometheus metrics for PostgreSQL (profile: postgres, all)
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: lds-postgres-exporter
+    profiles: [postgres, all]
+    restart: *restart
+    <<: *dns
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@lds-postgres:5432/${POSTGRES_DB:-app}?sslmode=disable"
+    expose:
+      - "9187"
+    networks: [lds-network]
+
   # ===========================================================================
   # MongoDB  (profile: mongo, all)
   #   Single-node REPLICA SET (rs0) so change streams / Debezium CDC work, WITH
@@ -545,6 +601,19 @@ services:
       retries: 10
     networks: [lds-network]
 
+  # redis_exporter - Prometheus metrics for Redis (profile: redis, all)
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.73.0
+    container_name: lds-redis-exporter
+    profiles: [redis, all]
+    restart: *restart
+    <<: *dns
+    command:
+      - --redis.addr=lds-redis:6379
+    expose:
+      - "9121"
+    networks: [lds-network]
+
   # ===========================================================================
   # Valkey  (profile: valkey, penpot, all)
   #   Redis-compatible cache/data store. Persisted via appendonly on host bind.
@@ -590,6 +659,69 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    networks: [lds-network]
+
+  # memcached_exporter - Prometheus metrics for Memcached (profile: memcached, all)
+  memcached-exporter:
+    image: prom/memcached-exporter:v0.13.0
+    container_name: lds-memcached-exporter
+    profiles: [memcached, all]
+    restart: *restart
+    <<: *dns
+    command:
+      - --cache.uri=lds-memcached:11211
+    expose:
+      - "9150"
+    networks: [lds-network]
+
+  # Valkey exporter - Prometheus metrics for Valkey (profile: valkey, all)
+  valkey-exporter:
+    image: oliver006/redis_exporter:v1.73.0
+    container_name: lds-valkey-exporter
+    profiles: [valkey, all]
+    restart: *restart
+    <<: *dns
+    command:
+      - --redis.addr=lds-valkey:6379
+    expose:
+      - "9122"
+    networks: [lds-network]
+
+  # ===========================================================================
+  # Apache Cassandra  (profile: cassandra, all)
+  #   Wide-column CQL store (Apache-2.0), one node. CQL is published on the
+  #   loopback host port ONLY; internode (7000/7001) and JMX (7199) stay inside
+  #   the container. MAX_HEAP_SIZE/HEAP_NEWSIZE are REQUIRED here: Cassandra's
+  #   cassandra-env.sh sizes the JVM heap from the HOST's RAM, not from the
+  #   container's mem_limit, so without them it would reserve heap for the whole
+  #   machine. First boot formats the data volume (~60-120 s) before CQL answers.
+  #     docker exec -it lds-cassandra cqlsh
+  #     docker exec lds-cassandra nodetool status
+  # ===========================================================================
+  cassandra:
+    image: cassandra:${CASSANDRA_VERSION:-5.0.9}
+    container_name: lds-cassandra
+    profiles: [cassandra, all]
+    restart: *restart
+    <<: *dns
+    environment:
+      CASSANDRA_CLUSTER_NAME: ${CASSANDRA_CLUSTER_NAME:-lds-cluster}
+      CASSANDRA_DC: ${CASSANDRA_DC:-datacenter1}
+      CASSANDRA_RACK: ${CASSANDRA_RACK:-rack1}
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP_SIZE:-512M}
+      HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEWSIZE:-100M}
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "127.0.0.1:${CASSANDRA_HOST_PORT:-4413}:9042"
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep -q '^UN'"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 120s
+    mem_limit: ${CASSANDRA_MEM_LIMIT:-2g}
     networks: [lds-network]
 
   # ===========================================================================
@@ -663,7 +795,7 @@ services:
   # or sharing. Seeded with the stack DBs by scripts/run/dbx-seed.* (post-up
   # hook) through DBX's Web API, so it works without touching the SQLite file.
   dbx:
-    image: t8y2/dbx:${DBX_VERSION:-0.6.31}
+    image: t8y2/dbx:${DBX_VERSION:-0.6.54}
     container_name: lds-dbx
     profiles: [dbx, all]
     restart: *restart
@@ -731,10 +863,10 @@ services:
   # Data warehouse & BI — ETL + reporting.  (profiles: hop | superset | metabase, all)
   #   hop      : Apache Hop Web — design/run data-integration pipelines (ETL).
   #   superset : Apache Superset — BI dashboards & reporting over your DBs.
-#   metabase : Metabase — simpler self-hosted BI dashboards (first-run setup wizard).
-# Hop is an upstream image; Superset is a Docker Hardened Image; Metabase is
-# the official upstream image (AGPL-3.0). All three are off by default. They
-# connect to the stack DBs (postgres/mysql) as data sources —
+  #   metabase : Metabase — simpler self-hosted BI dashboards (first-run setup wizard).
+  # Hop is an upstream image; Superset is a Docker Hardened Image; Metabase is
+  # the official upstream image (AGPL-3.0). All three are off by default. They
+  # connect to the stack DBs (postgres/mysql) as data sources —
   # add those connections in-app.
   # ===========================================================================
   # Apache Hop — Hop Web, the browser-based ETL/DW pipeline designer.  (profile: hop, all)
@@ -1054,9 +1186,55 @@ services:
     networks: [lds-network]
 
   # ===========================================================================
+  # Sherlock — official username-search CLI with an LDS web interface.
+  # The image has no web server of its own; the mounted Python wrapper runs
+  # searches without a Docker socket. CLI: `lds tools sherlock <username>`.
+  # ===========================================================================
+  sherlock:
+    image: ${SHERLOCK_IMAGE:-sherlock/sherlock}:${SHERLOCK_VERSION:-0.16.0}
+    container_name: lds-sherlock
+    profiles: [sherlock, all]
+    restart: *restart
+    entrypoint: ["python3", "-u", "/opt/lds-sherlock/server.py"]
+    working_dir: /data
+    environment:
+      VIRTUAL_HOST: ${SHERLOCK_HOST:-sherlock.test}
+      VIRTUAL_PORT: "8080"
+      CERT_NAME: _.test
+      SHERLOCK_HOST: ${SHERLOCK_HOST:-sherlock.test}
+      SHERLOCK_REQUEST_TIMEOUT: ${SHERLOCK_REQUEST_TIMEOUT:-30}
+      SHERLOCK_JOB_TIMEOUT: ${SHERLOCK_JOB_TIMEOUT:-900}
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+      TZ: ${TZ:-Asia/Jakarta}
+    expose:
+      - "8080"
+    ports:
+      - "127.0.0.1:${SHERLOCK_HOST_PORT:-4550}:8080"
+    volumes:
+      - ./configs/sherlock:/opt/lds-sherlock:ro
+      - ./data/sherlock:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${SHERLOCK_MEM_LIMIT:-768m}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks: [lds-network]
+
+  # ===========================================================================
   # Code quality — static analysis (SAST).  (profiles: semgrep | semgrep-scan)
-  #   semgrep      : the VIEWER — a tiny nginx serving the SARIF report + UI at
-  #                  semgrep.test. Long-running; this is what `lds up semgrep` starts.
+  #   semgrep      : the VIEWER — a tiny nginx serving the self-contained findings
+  #                  dashboard + SARIF at semgrep.test. Long-running; this is what
+  #                  `lds up semgrep` starts.
   #   semgrep-scan : the SCANNER — the real semgrep/semgrep CLI image, pinned and
   #                  declared here so it's versioned + pre-pullable as part of the
   #                  stack. It is a ONE-SHOT (runs, writes report.sarif, exits), so
@@ -1090,7 +1268,7 @@ services:
   # [path]` adds `-v <path>:/src -w /src` and the scan args at run time; this
   # service fixes the image + the /out mount (the viewer's report dir).
   semgrep-scan:
-    image: ${SEMGREP_IMAGE:-semgrep/semgrep}:${SEMGREP_VERSION:-1.167.0}
+    image: ${SEMGREP_IMAGE:-semgrep/semgrep}:${SEMGREP_VERSION:-1.181.0}
     profiles: [semgrep-scan]
     environment:
       # `lds tools semgrep` passes --metrics off by default (SEMGREP_RULES=auto
@@ -1192,11 +1370,141 @@ services:
   # pins the image and mounts the report dir + the vulnerability-DB cache
   # (data/trivy/cache) so the DB downloads once, not on every scan.
   trivy-scan:
-    image: ${TRIVY_IMAGE:-aquasec/trivy}:${TRIVY_VERSION:-0.58.1}
+    image: ${TRIVY_IMAGE:-aquasec/trivy}:${TRIVY_VERSION:-0.76.0}
     profiles: [trivy-scan]
     volumes:
       - ./data/trivy/reports:/out
       - ./data/trivy/cache:/root/.cache/trivy
+    networks: [lds-network]
+
+  # ===========================================================================
+  # Code quality — SonarQube (profiles: sonarqube | sonar-scanner)
+  #   sonarqube     : the SERVER — SonarQube Community Build (code smells, bugs,
+  #                   coverage, duplication, quality gates) at sonarqube.test.
+  #                   Metadata in the shared Postgres (lds_sonarqube, created by
+  #                   POSTGRES_INIT_SPECS + scripts/run/sonarqube-init). Browsing
+  #                   needs NO login by default (SONAR_FORCE_AUTH=false — the UI
+  #                   opens anonymously, read-only); admin actions still use
+  #                   admin/admin -> set a new password, then `lds tools sonar
+  #                   <path>` creates a scanner token automatically.
+  #   sonar-scanner : the one-shot Scanner CLI (sonarsource/sonar-scanner-cli);
+  #                   declared here so it's pinned + pre-pullable as part of the
+  #                   stack, but in its OWN profile (like semgrep-scan/trivy-scan
+  #                   NOT in `all` — it never auto-starts). Invoked via
+  #                   `lds tools sonar <path>` (docker run).
+  # ===========================================================================
+  sonarqube:
+    image: ${SONARQUBE_IMAGE:-sonarqube}:${SONARQUBE_VERSION:-community}
+    container_name: lds-sonarqube
+    profiles: [sonarqube, all]
+    restart: *restart
+    <<: *dns
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+      VIRTUAL_HOST: ${SONARQUBE_HOST:-sonarqube.test}
+      VIRTUAL_PORT: "9000"
+      CERT_NAME: _.test
+      # Metadata DB = shared postgres (lds_sonarqube, created by
+      # POSTGRES_INIT_SPECS / sonarqube-init).
+      SONAR_JDBC_URL: jdbc:postgresql://postgres:5432/${SONARQUBE_POSTGRES_DB:-lds_sonarqube}
+      SONAR_JDBC_USERNAME: ${SONARQUBE_POSTGRES_USER:-app}
+      SONAR_JDBC_PASSWORD: ${SONARQUBE_POSTGRES_PASSWORD:-app}
+      # The bundled Elasticsearch aborts on the Docker Desktop VM's default
+      # vm.max_map_count; the bootstrap check must be disabled there (dev-only
+      # escape hatch — on a Linux host, set vm.max_map_count=524288 instead).
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "${SONARQUBE_BOOTSTRAP_CHECKS_DISABLE:-true}"
+      # Forced auth OFF (default): the web UI is browsable WITHOUT login —
+      # anonymous, read-only (public projects, like DBX's open UI). Admin
+      # actions (settings, users, tokens) and scans (scanner token) still
+      # authenticate. Set SONARQUBE_FORCE_AUTH=true to require login to browse.
+      SONAR_FORCEAUTHENTICATION: "${SONARQUBE_FORCE_AUTH:-false}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "9000"
+    ports:
+      - "127.0.0.1:${SONARQUBE_HOST_PORT:-4544}:9000"
+    volumes:
+      # Host dirs must be writable by UID 1000 (the image's user):
+      # `chown -R 1000:1000 data/sonarqube` on Linux if startup fails.
+      - ${SONARQUBE_DATA_PATH:-./data/sonarqube/data}:/opt/sonarqube/data
+      - ${SONARQUBE_LOGS_PATH:-./data/sonarqube/logs}:/opt/sonarqube/logs
+      - ${SONARQUBE_EXTENSIONS_PATH:-./data/sonarqube/extensions}:/opt/sonarqube/extensions
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/api/system/status | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 15s
+      timeout: 8s
+      retries: 30
+      start_period: 120s
+    mem_limit: ${SONARQUBE_MEM_LIMIT:-4g}
+    networks: [lds-network]
+
+  # Sonar scanner (one-shot, run-only — like semgrep-scan/trivy-scan). Invoked
+  # by `lds tools sonar <path>`; the wrapper adds the workspace mount + token at
+  # run time. This service pins the scanner image (pre-pulled by `lds up
+  # sonarqube`) so a scan never waits on a surprise pull.
+  sonar-scanner:
+    image: ${SONAR_SCANNER_IMAGE:-sonarsource/sonar-scanner-cli}:${SONAR_SCANNER_VERSION:-12.2.0.4256_8.1.0}
+    profiles: [sonar-scanner]
+    environment:
+      SONAR_HOST_URL: http://sonarqube:9000
+    networks: [lds-network]
+
+  # ===========================================================================
+  # SonarQube MCP server  (profile: sonarqube, all) — the official SonarSource
+  #   image so AI tools (Zed, Claude Code, Cursor…) can query this stack's
+  #   SonarQube: projects, issues, quality gate, measures, rules, duplications…
+  #   Streamable HTTP, bound to LOOPBACK ONLY. A client connects to
+  #     http://127.0.0.1:${SONARQUBE_MCP_HOST_PORT}/mcp
+  #   (see .zed/settings.json → context_servers.sonarqube). Read-only: editor
+  #   agents can inspect the project but not change issue status.
+  #   NOTE: Sonar Source-Available Licence (SSAL-1.0) — not an OSI licence;
+  #   documented in docs/*/18-credits.md.
+  # ===========================================================================
+  sonarqube-mcp:
+    image: ${SONARQUBE_MCP_IMAGE:-sonarsource/sonarqube-mcp}:${SONARQUBE_MCP_VERSION:-2026.5.1}
+    container_name: lds-sonarqube-mcp
+    profiles: [sonarqube, all]
+    restart: *restart
+    <<: *dns
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+      SONARQUBE_URL: http://sonarqube:9000
+      SONARQUBE_TRANSPORT: http
+      SONARQUBE_HTTP_HOST: 0.0.0.0
+      SONARQUBE_HTTP_PORT: "8080"
+      # Inspect, don't mutate — every write tool is disabled server-side.
+      SONARQUBE_READ_ONLY: "true"
+      # Startup token: HTTP mode still requires *a* token on every request,
+      # and clients that don't send their own Bearer header fall back to this
+      # one (read-only). It comes from SONAR_TOKEN in the git-ignored .env —
+      # the same value /sonar-report.php uses.
+      SONARQUBE_TOKEN: ${SONAR_TOKEN:-}
+      # Optional: if you want the MCP server reachable through the proxy at
+      # sonarqube-mcp.test (instead of loopback only), set this host. The
+      # MCP URL in Zed stays http://127.0.0.1:4549/mcp — the proxy host is
+      # only for in-network callers (other containers, ZAP scans, etc.).
+      # Leave it unset to keep the endpoint loopback-only (the default).
+      VIRTUAL_HOST: ${SONARQUBE_MCP_HOST:-}
+      VIRTUAL_PORT: "8080"
+      CERT_NAME: ${SONARQUBE_MCP_CERT_NAME:-_.test}
+    depends_on:
+      sonarqube:
+        condition: service_healthy
+    expose:
+      - "8080"
+    ports:
+      - "127.0.0.1:${SONARQUBE_MCP_HOST_PORT:-4549}:8080"
+    healthcheck:
+      # /health is the only unauthenticated endpoint (MCP itself answers 401
+      # without a Bearer token); busybox wget ships in the image.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: ${SONARQUBE_MCP_MEM_LIMIT:-512m}
     networks: [lds-network]
 
   # ===========================================================================
@@ -1757,6 +2065,139 @@ services:
     mem_limit: ${OPENLDAP_MEM_LIMIT:-1g}
     networks: [lds-network]
 
+  # ===========================================================================
+  # Search (profile: search, all)
+  # ===========================================================================
+
+  # Meilisearch - typo-tolerant, as-you-type search engine (~50 MB RSS idle),
+  # the lightweight alternative to OpenSearch/Elasticsearch for app search,
+  # faceting and instant typeahead. MIT Community Edition ONLY: Meilisearch's
+  # Enterprise Edition is BUSL-1.1, and the enterprise features (SSO, sharding,
+  # distributed search) are not part of this image.
+  #   Admin UI: http://meili.test  /  http://127.0.0.1:4545   (no login in dev)
+  #   API:      http://meili.test  /  http://127.0.0.1:4545   (no auth by default)
+  #   Key:      MEILI_MASTER_KEY unset in dev; uncomment the env line to require it
+  #   Data:     data/meilisearch (LMDB index + dumps)
+  # Uses the upstream image rather than DHI: the hardened runtime is shell-less,
+  # so no in-container health probe is possible; this one ships curl.
+  meilisearch:
+    image: ${MEILISEARCH_IMAGE:-getmeili/meilisearch}:${MEILISEARCH_VERSION:-v1.60.2}
+    container_name: lds-meilisearch
+    profiles: [search, all]
+    restart: *restart
+    <<: *dns
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+      MEILI_ENV: ${MEILISEARCH_ENV:-development}
+      # Authentication is off in dev: the admin UI opens without a login and API
+      # clients need no key. Uncomment the next line to require
+      # `Authorization: Bearer <key>` again (use a 16+ character key).
+      # MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY:-lds-dev-meili-master-key-change-me}
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_HTTP_ADDR: 0.0.0.0:7700
+      # Migrate data/meilisearch from the previous image version on startup, so
+      # a version bump in .env does not leave the old database unusable.
+      MEILI_UPGRADE_DB: "true"
+      VIRTUAL_HOST: ${MEILISEARCH_HOST:-meili.test}
+      VIRTUAL_PORT: "7700"
+      CERT_NAME: _.test
+    expose:
+      - "7700"
+    ports:
+      - "127.0.0.1:${MEILISEARCH_HOST_PORT:-4545}:7700"
+    volumes:
+      - ./data/meilisearch:/meili_data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://127.0.0.1:7700/health >/dev/null 2>&1 || exit 1",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: ${MEILISEARCH_MEM_LIMIT:-256m}
+    networks: [lds-network]
+
+  # ===========================================================================
+  # Identity (profile: keycloak, all)
+  # ===========================================================================
+
+  # Keycloak - one OIDC/OAuth2 issuer for every project in the stack, so apps
+  # stop inventing their own login.
+  #   Admin console:  https://auth.test  (http://auth.test when HTTPS is off)
+  #                   admin / admin. MUST be browsed at exactly the origin in
+  #                   KEYCLOAK_PUBLIC_URL — see KC_HOSTNAME below.
+  #   Issuer:         KEYCLOAK_PUBLIC_URL + /realms/lds (https://auth.test when
+  #                   HTTPS is on, http://auth.test otherwise)
+  #   Clients:        lds-web (public SPA, PKCE) + lds-api (confidential)
+  #   Federation:     the LLDAP directory (profile `lldap`) is mounted as a
+  #                   READ_ONLY user store, so directory users sign in without
+  #                   being copied into Keycloak's own tables.
+  # The `lds` realm is imported on first boot from configs/keycloak/import/
+  # (to re-import after editing it: `lds rm keycloak` then `lds up keycloak`).
+  # Metadata lives in the SHARED postgres (`lds_keycloak` via
+  # POSTGRES_INIT_SPECS), not in the dev H2 file, so clients/sessions survive.
+  # DHI image: hardened runtime, no curl/wget, but bash - the healthcheck below
+  # uses bash's /dev/tcp to read /health/ready on the management port (9000).
+  keycloak:
+    image: ${DHI_REGISTRY:-dhi.io}/keycloak:${KEYCLOAK_VERSION:-26.8.1}
+    container_name: lds-keycloak
+    profiles: [keycloak, all]
+    restart: *restart
+    <<: *dns
+    command: ["start-dev", "--import-realm"]
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+      # Bootstrap only: applied on the FIRST boot against an empty database.
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${KEYCLOAK_DB:-lds_keycloak}
+      KC_DB_USERNAME: ${POSTGRES_USER:-app}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      # Issuer host. Apps inside lds-network can also use http://keycloak:8080.
+      # Hostname v2: a full URL pins the issuer exactly, so tokens are the same
+      # whether the caller used auth.test (proxy) or localhost:4546 (mapped
+      # port). v1 options like KC_HOSTNAME_PORT are deprecated in 26.x.
+      # The pinned URL must ALSO equal the origin you browse the admin console
+      # from: the console's 3rd-party-cookie iframe is built from it and the
+      # page CSP is frame-src 'self' — a scheme/host mismatch blocks the frame
+      # ("Timeout when waiting for 3rd party check iframe message.").
+      # up.sh/up.bat keep the scheme in sync with LDS_ENABLE_HTTPS, and the
+      # HTTPS overlay forces http://auth.test -> https:// to converge entries.
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://auth.test}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_LOG_LEVEL: ${KEYCLOAK_LOG_LEVEL:-warn}
+      VIRTUAL_HOST: ${KEYCLOAK_HOST:-auth.test}
+      VIRTUAL_PORT: "8080"
+      CERT_NAME: _.test
+    expose:
+      - "8080"
+      - "9000"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_HOST_PORT:-4546}:8080"
+    volumes:
+      - ./configs/keycloak/import:/opt/keycloak/data/import:ro
+    healthcheck:
+      # bash-only HTTP probe: no curl/wget in the hardened image.
+      test:
+        [
+          "CMD-SHELL",
+          "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000; printf \"GET /health/ready HTTP/1.0\\r\\n\\r\\n\" >&3; IFS= read -r -t 5 l <&3; [[ $$l == *200* ]]'",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    mem_limit: ${KEYCLOAK_MEM_LIMIT:-1g}
+    networks: [lds-network]
   # Prometheus — pull-based metrics TSDB. Scrapes itself + Grafana out of the
   # box; add your services' /metrics endpoints in configs/prometheus/
   # prometheus.yml (bind-mounted read-only). Data in a named volume (TSDB is
@@ -1780,6 +2221,8 @@ services:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
       - "--storage.tsdb.retention.time=15d"
+      # Accept the OTel collector's remote-write (metrics pipeline).
+      - "--web.enable-remote-write-receiver"
       - "--web.console.libraries=/usr/share/prometheus/console_libraries"
       - "--web.console.templates=/usr/share/prometheus/consoles"
     volumes:
@@ -1841,6 +2284,196 @@ services:
     mem_limit: ${GRAFANA_MEM_LIMIT:-384m}
     networks: [lds-network]
 
+  # ---------------------------------------------------------------------------
+  # Full observability: host + container metrics, container logs, traces.
+  # Everything below is part of the SAME `monitoring` profile as Prometheus and
+  # Grafana - one toggle gives you the whole loop (metrics -> logs -> traces),
+  # all pre-wired as Grafana datasources, no manual "add datasource" step.
+  # ---------------------------------------------------------------------------
+
+  # cAdvisor - per-container CPU / memory / network / filesystem metrics. This
+  # is what makes "which container is eating RAM?" answerable in Grafana.
+  # The image ships its own HEALTHCHECK (healthcheck.sh) - none declared here.
+  cadvisor:
+    image: ${CADVISOR_IMAGE:-ghcr.io/google/cadvisor}:${CADVISOR_VERSION:-v0.60.6}
+    container_name: lds-cadvisor
+    profiles: [monitoring, all]
+    restart: *restart
+    <<: *dns
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+    command:
+      - --housekeeping_interval=30s
+      - --docker_only=true
+    ports:
+      - "127.0.0.1:${CADVISOR_HOST_PORT:-4534}:8080"
+    volumes:
+      # Read-only host views. On Docker Desktop these are the Linux VM's paths,
+      # which is exactly what the containers live in.
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    expose:
+      - "8080"
+    mem_limit: ${CADVISOR_MEM_LIMIT:-256m}
+    networks: [lds-network]
+
+  # node-exporter - host/VM level metrics (CPU, memory, disk, network, load).
+  # cAdvisor answers "which container"; this answers "is the machine itself
+  # healthy". No host port: Prometheus scrapes it over lds-network.
+  node-exporter:
+    image: ${NODE_EXPORTER_IMAGE:-prom/node-exporter}:${NODE_EXPORTER_VERSION:-v1.12.1}
+    container_name: lds-node-exporter
+    profiles: [monitoring, all]
+    restart: *restart
+    <<: *dns
+    command:
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      # No rslave here: Docker Desktop's rootfs is not a shared/slave mount and
+      # the container refuses to start ("path / is not a shared or slave mount").
+      - /:/host:ro
+    expose:
+      - "9100"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:9100/metrics >/dev/null 2>&1 || exit 1",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: ${NODE_EXPORTER_MEM_LIMIT:-128m}
+    networks: [lds-network]
+
+  # Loki - log store. Single binary, filesystem chunks + TSDB index in the
+  # loki-data volume, 7-day retention. Query it in Grafana (Explore -> Loki).
+  # Distroless image (no shell) -> no in-container health probe; Prometheus
+  # scrapes its /metrics and Grafana surfaces a dead datasource immediately.
+  loki:
+    image: ${LOKI_IMAGE:-grafana/loki}:${LOKI_VERSION:-3.7.9}
+    container_name: lds-loki
+    profiles: [monitoring, all]
+    restart: *restart
+    <<: *dns
+    # The image runs as uid 10001; a Docker-created named volume is root-owned,
+    # so run as root to keep /loki writable (WAL, chunks, compactor).
+    user: "0:0"
+    command: ["-config.file=/etc/loki/config.yml"]
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+      VIRTUAL_HOST: ${LOKI_HOST:-loki.test}
+      VIRTUAL_PORT: "3100"
+      CERT_NAME: _.test
+    expose:
+      - "3100"
+      - "9096"
+    ports:
+      - "127.0.0.1:${LOKI_HOST_PORT:-4547}:3100"
+    volumes:
+      - ./configs/loki/config.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    mem_limit: ${LOKI_MEM_LIMIT:-384m}
+    networks: [lds-network]
+
+  # Alloy - log collector (Promtail's successor; Promtail reached EOL in
+  # March 2026). Tails EVERY container's stdout/stderr through the Docker
+  # socket and pushes to Loki, so a `docker compose up` in any template shows
+  # up in Grafana seconds later with zero per-project config.
+  # Runs as root for read access to the Docker socket.
+  alloy:
+    image: ${ALLOY_IMAGE:-grafana/alloy}:${ALLOY_VERSION:-v1.21.0}
+    container_name: lds-alloy
+    profiles: [monitoring, all]
+    restart: *restart
+    <<: *dns
+    user: "0:0"
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+    volumes:
+      - ./configs/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    expose:
+      - "12345"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/12345'"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    mem_limit: ${ALLOY_MEM_LIMIT:-160m}
+    networks: [lds-network]
+
+  # Tempo - trace store. OTLP in on 4317/4318, blocks on the tempo-data volume,
+  # 24h retention. Query traces in Grafana (Explore -> Tempo); the datasource
+  # is linked both ways with Loki (trace id <-> log lines).
+  # Distroless image -> no in-container health probe.
+  tempo:
+    image: ${TEMPO_IMAGE:-grafana/tempo}:${TEMPO_VERSION:-3.1.0}
+    container_name: lds-tempo
+    profiles: [monitoring, all]
+    restart: *restart
+    <<: *dns
+    user: "0:0"
+    command: ["-config.file=/etc/tempo/config.yml"]
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+      VIRTUAL_HOST: ${TEMPO_HOST:-tempo.test}
+      VIRTUAL_PORT: "3200"
+      CERT_NAME: _.test
+    expose:
+      - "3200"
+      - "4317"
+      - "4318"
+    ports:
+      - "127.0.0.1:${TEMPO_HOST_PORT:-4548}:3200"
+    volumes:
+      - ./configs/tempo/config.yml:/etc/tempo/config.yml:ro
+      - tempo-data:/var/tempo
+    mem_limit: ${TEMPO_MEM_LIMIT:-384m}
+    networks: [lds-network]
+
+  # OpenTelemetry collector - ONE OTLP endpoint for apps (traces, logs and
+  # metrics) that fans out to Tempo / Loki / Prometheus. Ports are published on
+  # loopback so a host-run project (npm run dev outside Docker) can send too:
+  #   OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+  # Distroless image -> no in-container health probe; the health_check extension
+  # answers on :13133 inside the network.
+  otel-collector:
+    image: ${OTEL_COLLECTOR_IMAGE:-otel/opentelemetry-collector-contrib}:${OTEL_COLLECTOR_VERSION:-0.162.0}
+    container_name: lds-otel-collector
+    profiles: [monitoring, all]
+    restart: *restart
+    <<: *dns
+    command: ["--config=/etc/otelcol-contrib/config.yml"]
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+    expose:
+      - "4317"
+      - "4318"
+      - "8888"
+      - "13133"
+    ports:
+      - "127.0.0.1:${OTEL_GRPC_HOST_PORT:-4317}:4317"
+      - "127.0.0.1:${OTEL_HTTP_HOST_PORT:-4318}:4318"
+    volumes:
+      - ./configs/otel/collector.yml:/etc/otelcol-contrib/config.yml:ro
+    mem_limit: ${OTEL_COLLECTOR_MEM_LIMIT:-384m}
+    networks: [lds-network]
   # ===========================================================================
   # LDS Apps — custom-built tooling (profiles: analytics | tasks | wiki | all)
   #   Each app has its own API (Hono + Drizzle + PostgreSQL) and UI (different
@@ -3314,6 +3947,7 @@ volumes:
   mongo-config:
   redis-data:
   valkey-data:
+  cassandra-data:
   kafka-controller-data:
   kafka-broker-data:
   mosquitto-data:
@@ -3322,6 +3956,9 @@ volumes:
   rustfs-data:
   duckdb-data:
   prometheus-data:
+  loki-data:
+  tempo-data:
+  alloy-data:
   grafana-data:
   headlessx-browser-profile:
   headlessx-models:

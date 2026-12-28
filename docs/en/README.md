@@ -16,9 +16,17 @@ Read in order:
 12. [Ports](12-ports.md)
 13. [Profiles (every profile in detail)](13-profiles.md)
 14. [Resolving `*.test` (DNS)](14-dns.md)
-15. [Dashboard & data tools (DrawDB, Hop, Superset, Metabase, Hoppscotch, Plane, Semgrep, ZAP, Trivy, CRG, Playwright, HeadlessX, …)](15-data-tools.md)
+15. [Dashboard & data tools (DrawDB, Hop, Superset, Metabase, Hoppscotch, Plane, Semgrep, SonarQube, ZAP, OpenVAS, Trivy, CRG, Playwright, HeadlessX, …)](15-data-tools.md)
 16. [Contributing](16-contributing.md)
 17. [Security](17-security.md)
 18. [Credits & third-party software](18-credits.md)
+19. [Using the stack from your own project](19-using-services.md)
+
+**Services** — every profile has its own page, grouped by area (Web & proxy,
+Databases, Messaging & realtime, Admin UIs, Data & project tools, Quality &
+security, Identity & secrets, Observability & search, Apps & utilities). The
+same list is the **Services** menu in `http://localhost/docs.php`; start from
+[19 · Using the stack from your own project](19-using-services.md) to see how a
+project consumes them.
 
 > Bahasa Indonesia: see `../id/`.

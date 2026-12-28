@@ -48,9 +48,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 # Load .env for the base-image tags (RUST_VERSION / JAVA_VERSION / PHP_VERSION).
-RUST_VERSION="1.96"
+RUST_VERSION="1.99"
 JAVA_VERSION="25"
-PHP_VERSION="8.4"
+PHP_VERSION="8.6"
 if [ -f .env ]; then
   while IFS='=' read -r k v; do
     case "$k" in
@@ -197,7 +197,14 @@ container_build() {
         npm install --no-audit --no-fund 2>&1 | tail -3
         npm run build 2>&1 | tail -5
         echo '---'
+        php -l app/Services/LdsCli.php
+        php -l app/Providers/NativeAppServiceProvider.php
+        php -l app/Providers/AppServiceProvider.php
+        php -l routes/web.php
+        echo '---'
         php artisan list >/dev/null 2>&1 && echo 'artisan list OK' || echo 'artisan list FAILED'
+        php artisan route:list --except-vendor >/dev/null 2>&1 && echo 'route:list OK' || echo 'route:list FAILED'
+        php artisan view:cache >/dev/null 2>&1 && echo 'blade OK' || echo 'blade FAILED'
       "
     echo "==> [nativephp] done (compile-check only — installers are built on the host / CI)"
   fi

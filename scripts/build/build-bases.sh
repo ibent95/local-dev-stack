@@ -18,9 +18,9 @@ if [ -f .env ]; then
 fi
 
 export DHI_REGISTRY="${DHI_REGISTRY:-dhi.io}"
-export PHP_VERSION="${PHP_VERSION:-8.4}"
-export GO_VERSION="${GO_VERSION:-1.26}"
-export RUST_VERSION="${RUST_VERSION:-1.96}"
+export PHP_VERSION="${PHP_VERSION:-8.6}"
+export GO_VERSION="${GO_VERSION:-1.27}"
+export RUST_VERSION="${RUST_VERSION:-1.99}"
 export NODE_VERSION="${NODE_VERSION:-26.3}"
 export PYTHON_VERSION="${PYTHON_VERSION:-3.14}"
 export JAVA_VERSION="${JAVA_VERSION:-25}"

@@ -7,6 +7,7 @@ setlocal enabledelayedexpansion
 set "ROOT=%~dp0"
 set "CMD=%~1"
 if "%CMD%"=="" set "CMD=help"
+if /I "%CMD%"=="tools" if /I "%~2"=="sherlock" goto sherlock_tools
 
 REM collect all args after the command into REST
 set "REST="
@@ -22,6 +23,9 @@ if /I "%CMD%"=="kafka"               goto kafka
 if /I "%CMD%"=="db"                  goto db
 if /I "%CMD%"=="tools"               goto tools
 if /I "%CMD%"=="headlessx"           goto headlessx
+if /I "%CMD%"=="openvas"             call "%ROOT%scripts\run\openvas.bat" %REST% & goto end
+if /I "%CMD%"=="backup"             call "%ROOT%scripts\run\backup.bat" %REST% & goto end
+if /I "%CMD%"=="restore"            call "%ROOT%scripts\run\restore.bat" %REST% & goto end
 if /I "%CMD%"=="playwright"          call "%ROOT%scripts\run\playwright.bat" %REST% & goto end
 if /I "%CMD%"=="e2e"                 call "%ROOT%scripts\run\playwright.bat" %REST% & goto end
 if /I "%CMD%"=="init"                call "%ROOT%scripts\run\init.bat" %REST% & goto end
@@ -55,6 +59,21 @@ if /I "%CMD%"=="--help"              goto help
 echo Unknown command: %CMD%
 goto help
 
+:sherlock_tools
+setlocal DisableDelayedExpansion
+shift
+shift
+set "SHERLOCK_ARGS="
+:sherlock_args
+if "%~1"=="" goto sherlock_run
+set "SHERLOCK_ARGS=%SHERLOCK_ARGS% %1"
+shift
+goto sherlock_args
+:sherlock_run
+call "%ROOT%scripts\run\sherlock.bat" %SHERLOCK_ARGS%
+set "SHERLOCK_RC=%ERRORLEVEL%"
+endlocal & endlocal & exit /b %SHERLOCK_RC%
+
 :kafka
 for /f "tokens=1*" %%a in ("%REST%") do ( set "SUB=%%a" & set "SUBREST=%%b" )
 if /I "!SUB!"=="topics"              ( call "%ROOT%scripts\run\kafka-topics.bat" !SUBREST! & goto end )
@@ -81,9 +100,10 @@ goto end
 for /f "tokens=1*" %%a in ("%REST%") do ( set "SUB=%%a" & set "SUBREST=%%b" )
 if /I "!SUB!"=="semgrep"    ( call "%ROOT%scripts\run\semgrep.bat" !SUBREST! & goto end )
 if /I "!SUB!"=="trivy"      ( call "%ROOT%scripts\run\trivy.bat" !SUBREST! & goto end )
+if /I "!SUB!"=="sonar"      ( call "%ROOT%scripts\run\sonar.bat" !SUBREST! & goto end )
 if /I "!SUB!"=="crg"        ( call "%ROOT%scripts\run\crg.bat" !SUBREST! & goto end )
 if /I "!SUB!"=="playwright" ( call "%ROOT%scripts\run\playwright.bat" !SUBREST! & goto end )
-echo usage: lds tools ^<semgrep [path^|clear] ^| trivy [path^|clear] ^| trivy image ^<name^> ^| crg ^<path^> [name] ^| playwright ^<init^|run^|codegen^|ui^|shell^|report^>^>
+echo usage: lds tools ^<semgrep [path^|clear] ^| sherlock ^<username^> [options...] ^| trivy [path^|clear] ^| trivy image ^<name^> ^| sonar [path^|token^|reset] [key] ^| crg ^<path^> [name] ^| playwright ^<init^|run^|codegen^|ui^|shell^|report^>^>
 goto end
 
 :headlessx
@@ -113,12 +133,21 @@ echo   exec ^<service^> [cmd...]       run a command (or open a shell) in a serv
 echo.
 echo  kafka ^<sub^>                    topics ^| connect-plugin [--generic^|--debezium] ^<name^> ^| register-connectors ^| init
 echo  db ^<sub^>                       init [mysql^|postgres^|mongo^|all] ^| seed (DBX connections)
-echo  tools ^<sub^>                    semgrep [path^|clear] ^| trivy [path^|clear] ^| trivy image ^<name^>
-echo                                 ^| crg ^<path^> [name] ^| playwright ^<init^|run^|codegen^|ui^|shell^|report^> (alias)
-echo                                 (scan; view at semgrep.test / trivy.test / crg.test via the matching up)
+echo  tools ^<sub^>                    semgrep [path^|clear] ^| sherlock ^<username^> [options...] ^| trivy [path^|clear] ^| trivy image ^<name^>
+echo                                 ^| sonar [path^|token^|reset] [key] ^| crg ^<path^> [name] ^| playwright ^<init^|run^|codegen^|ui^|shell^|report^> (alias)
+echo                                 (view at sherlock.test / semgrep.test / trivy.test / sonarqube.test / crg.test via the matching up)
 echo.
+echo  openvas ^<sub^>                  start ^| stop ^| restart ^| logs ^| ps ^| pull - OpenVAS/Greenbone
+echo                                 CE companion ^(out-of-stack, heavy; UI http://127.0.0.1:9392^)
+echo.
+echo   backup [--only a,b] [--volumes] [--keep N] [--list]
+echo                                 dump every RUNNING database ^(+ optional tool
+echo                                 volumes^) into data\backups\^<timestamp^>\
+echo   restore [^<folder^>] [--only a,b] [--yes]
+echo                                 replay such a folder into the running stack
+echo                                 ^(overwrites data; folder defaults to newest^)
 echo   certs [--force]               mint the wildcard *.test dev TLS cert (for LDS_ENABLE_HTTPS)
-echo   hosts-sync                    write www/ projects into the hosts file
+echo   hosts-sync                    write *.test names into the hosts file (UAC)
 echo   env-sync [--dry-run]          sync .env to .env.example (keeps your values; adds missing vars)
 echo   build-php [--push]            rebuild just the PHP service image
 echo   help                          show this message

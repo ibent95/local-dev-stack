@@ -59,7 +59,20 @@ echo ==^> building + starting project in: %DIR%
 pushd "%DIR%"
 docker compose up --build -d %REST%
 docker compose ps
+set "HOST="
+for /f "tokens=2" %%h in ('docker compose config 2^>nul ^| findstr /c:"VIRTUAL_HOST:"') do if not defined HOST set "HOST=%%h"
 popd
+REM nginx-proxy routes the VIRTUAL_HOST, but the name must also resolve on
+REM this machine (dnsmasq on 127.0.0.1, or an entry from 'lds hosts-sync').
+if defined HOST (
+  echo ==^> open: http://!HOST!
+  ping -n 1 -w 700 !HOST! >nul 2>&1
+  if errorlevel 1 (
+    echo     WARNING: !HOST! does not resolve from this host.
+    echo       Run "lds hosts-sync" as Administrator to add it to the hosts file,
+    echo       or point your DNS server at 127.0.0.1.
+  )
+)
 goto end
 
 :stop

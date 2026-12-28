@@ -14,7 +14,9 @@ gated behind **profiles** and share one external network `lds-network`.
    (mass-vhost), `dns/` (dnsmasq image + conf), `web/dashboard/` (control panel
    `index.php` + `connectors.php`, a Kafka Connect connector builder that proxies
    both workers' REST APIs server-side and renders forms from their config
-   schema, + `docs.php`, the in-browser handbook rendered from `docs/` via
+   schema, + `sonar-report.php`, a printable SonarQube project report (gate ·
+   measures · issues; Print/Save-as-PDF or Download HTML), + `docs.php`, the
+   in-browser handbook rendered from `docs/` via
    `lib/parsedown.php`),
   `redis/`, `mysql/init/`, `postgres/init/` (SQL run on first boot),
   `mongo/init/` (*.js/*.sh — NOT auto-run: DHI mongodb has no
@@ -23,12 +25,15 @@ gated behind **profiles** and share one external network `lds-network`.
   configs mounted into the DHI kafka image), `kafka/connect/` (Debezium connector
   JSON), `kafka/connect-generic/` (generic Connect: `connect-distributed.properties`
   + `plugins/`),
+  `sherlock/` (local web interface for the official Sherlock CLI image),
   `proxy/certs/` (git-ignored dev TLS certs minted by `lds certs`; mounted into
-  nginx-proxy only by the HTTPS overlay), `prometheus/` (`prometheus.yml`
-  scrape config, bind-mounted), `grafana/provisioning/` (auto-provisioned
-  Prometheus datasource), and `web/dashboard/tools/` (two static utilities
-  served from the control panel: `diff/` rich-text diff + `palette/`
-  Coolors-style palette generator).
+   nginx-proxy only by the HTTPS overlay), `prometheus/` (`prometheus.yml`
+   scrape config, bind-mounted), `grafana/provisioning/` (auto-provisioned
+   Prometheus datasource), `openvas/` (vendored Greenbone CE companion compose:
+   `compose.yaml` + `compose.lds.yml` overlay joining `lds-network`/`lds-dnsnet`),
+   and `web/dashboard/tools/` (two static utilities
+   served from the control panel: `diff/` rich-text diff + `palette/`
+   Coolors-style palette generator).
 -  `data/` — bind-mounted user data for tools (git-ignored; each developer has
   their own): `hop/{config,audit,projects}` (Hop pipelines, workflows, connections,
   plus folder-per-project under `projects/`),
@@ -39,6 +44,10 @@ gated behind **profiles** and share one external network `lds-network`.
   `dbx/` (DBX connections `dbx.db` + `.dbx/secret.key`; a leftover `dbgate/`
   from the retired DBGate UI may still exist on older checkouts),
   `semgrep/reports/`, `trivy/reports/`, `crg/reports/` (scanner report viewers),
+  `sherlock/` (web search jobs and CLI reports),
+  `sonarqube/{data,logs,extensions}` + `sonarqube/token` (SonarQube server state +
+  cached scanner token; DB in shared Postgres `lds_sonarqube`),
+  `openvas/` (Greenbone CE companion state — VT data, psql, gvmd; out-of-stack),
   `playwright/{projects,reports}` (E2E projects + HTML reports),
   `mailpit/` (Mailpit messages), `penpot/assets/` (design assets),
   `instatic/` (SQLite `cms.db` + uploads), `erpnext/{sites,logs}` (Frappe site),
@@ -87,8 +96,9 @@ gated behind **profiles** and share one external network `lds-network`.
   `worker.conf`) rather than the generic one.
   The language bases build FROM their DHI per-language `-dev` image (exact
   pinned versions, hardened), all on the **Alpine (musl)** flavor for one OS
-  family across the stack: `go-dev` (+air) `FROM dhi.io/golang:1.26-alpine3.24-dev`,
-  `rust-dev` (+cargo-watch) `dhi.io/rust:1.96-alpine3.24-dev`, `node-dev`
+  family across the stack: `go-dev` (+air) `FROM dhi.io/golang:1.27-alpine3.24-dev`,
+  `rust-dev` (+cargo-watch) `dhi.io/rust:1.99-alpine3.23-dev` (DHI has no Rust
+  1.99 Alpine 3.24 tag yet), `node-dev`
   `dhi.io/node:26.3-alpine3.24-dev`, `python-dev` (+watchfiles)
   `dhi.io/python:3.14-alpine3.24-dev`, `java-dev` `dhi.io/eclipse-temurin:25-jdk-alpine3.24-dev`.
   DHI publishes no `maven:*` image, so `java-dev` installs Apache Maven from the
@@ -125,9 +135,10 @@ gated behind **profiles** and share one external network `lds-network`.
   idempotent), `dbx-seed` (POSTs `configs/dbx/connections.seed.json` to DBX's
   Web API so the stack DBs are auto-listed (no `CONNECTIONS` env, no UI lock);
   skips the DB seeds when connections already exist; also installs the JDBC +
-  LDAP Studio + Kafka Studio plugins and the RabbitMQ agent driver (only when
-  missing, retried on the next start) and seeds the LLDAP/OpenLDAP/Kafka/
-  RabbitMQ connections per name; idempotent, auto-run by `up` for dbx/all),
+  LDAP Studio + Kafka Studio plugins and the RabbitMQ + Cassandra agent drivers
+  (only when missing, retried on the next start) and seeds the LLDAP/OpenLDAP/
+  Kafka/RabbitMQ/Valkey/Cassandra connections per name; idempotent, auto-run by
+  `up` for dbx/all),
   `hop-register` (registers all folders under `HOP_PROJECTS_PATH` as Hop projects
   in `hop-config.json` via `hop-conf` inside the running container; idempotent,
   auto-run by `up` for hop/all),
@@ -147,13 +158,18 @@ gated behind **profiles** and share one external network `lds-network`.
   = API (JSON), `web-template-<x>` = web UI app; most ship as a svc+web pair.
   NATIVE (language's own web tech, code included): `go` (net/http), `node`
   (http module), `python` (http.server), `java` (Jakarta Servlet on Tomcat/WAR),
-  `rust` (axum — no Rust stdlib HTTP). FRAMEWORK (separate templates): Java —
+  `php` (`web-template-php` — plain front controller on php-fpm/nginx, no
+  framework; bare `lds new php` stays the plain mass-vhost folder),
+  `rust` (Actix Web 4 in `web-template-rust` — controller-rendered baseline
+  with SCSS and vanilla JS; axum in `svc-template-rust` — no Rust stdlib HTTP).
+  FRAMEWORK (separate templates): Go — `buffalo`/`beego`; Java —
   `springboot`/`micronaut`/`quarkus`/`vaadin` (vaadin web-only, Flow free core);
   Node — `express`; Python — `flask`/`fastapi` (code-included) + `django`
   (scaffolded); PHP — `laravel`/`symfony`/`codeigniter`/`cakephp` (php-fpm+nginx,
   scaffolded), `slim` (php-fpm+nginx, code-included), `webman` (long-running,
-  no nginx, :8787); SPA — `angular`/`react` (web-only). JOB role —
-  `cron-template-<tech>` (`shell`/`python`/`node`/`go`/`php`): CronJob-style via
+  no nginx, :8787); Rust — `loco` (Loco on Axum + SeaORM, code-included);
+  SPA — `angular`/`react` (web-only). JOB role —
+  `cron-template-<tech>` (`shell`/`python`/`node`/`go`/`php`/`rust`): CronJob-style via
   supercronic over a `crontab` + `job.*`, logs to stdout, no web port; scaffold
   via `lds new cron-<tech> <name>`; lands in that tech's `*_PROJECTS_PATH`
   (cron-python → `PYTHON_PROJECTS_PATH`, etc.), except `cron-shell` →
@@ -180,11 +196,21 @@ gated behind **profiles** and share one external network `lds-network`.
   and the scaffolded project exports.
   PHP-fpm frameworks put
   the fpm `app` on a per-project `internal` network and nginx bridges to
-  `lds-network` (avoids `app` alias collisions). Java Servlet templates don't
-  hot-reload (rebuild). Each is a
+  `lds-network` (avoids `app` alias collisions). `web-template-php` is the
+  native code-included PHP web template (single `lds/php` container, `public/`
+  docroot, `config/` + `bootstrap/` + `src/` + `templates/` at the project
+  root, `php cli.php migrate|make`). Java Servlet templates don't hot-reload
+  (rebuild); `mvn exec:java` runs `migrate`/`make`. Each is a
   standalone project with its own compose + `VIRTUAL_HOST`, on external lds-network.
 - `docs/en`, `docs/id` — bilingual docs, modular numbered files
-  (`01-overview.md` … `18-credits.md`) with a `README.md` index in each.
+  (`01-overview.md` … `19-using-services.md`) with a `README.md` index in each,
+  plus a `services/<group>/<profile>.md` page per profile (groups: `platform`,
+  `databases`, `messaging`, `admin-ui`, `data-tools`, `quality`, `identity`,
+  `observability`, `apps`). Chapter 19 is the integration guide: host vs
+  in-network addresses, credentials, Grafana metrics/logs/traces, Keycloak OIDC,
+  Meilisearch, S3, SMTP and the checklist for adding a new service. Adding a
+  profile means adding its page there (and `docs.php` lists it automatically -
+  it scans subdirectories and shows them as the grouped **Services** menu).
   Root `CONTRIBUTING.md` / `SECURITY.md` are the GitHub-facing mirrors of
   chapters 16/17 (issue/PR templates, Dependabot and the private-vulnerability
   reporting link live under `.github/`).
@@ -192,9 +218,9 @@ gated behind **profiles** and share one external network `lds-network`.
 ## Profiles
 
 `proxy` `php` `mysql` `mariadb` `mssql` `oracle` `postgres` `mongo` `redis`
-`valkey` `memcached` `rabbitmq` `kafka` `phpcacheadmin` `dbx` `drawdb` `hop` `superset`
+`valkey` `memcached` `cassandra` `rabbitmq` `kafka` `phpcacheadmin` `dbx` `drawdb` `hop` `superset`
 `metabase` `hoppscotch` `plane`
-`duckdb` `trino` `semgrep` `zap` `trivy` `crg` `vaultwarden` `mail` `penpot`
+`duckdb` `trino` `semgrep` `sherlock` `zap` `trivy` `sonarqube` `crg` `vaultwarden` `mail` `penpot`
 `instatic` `analytics` `tasks` `wiki` `openwa` `rustfs` `headlessx` `playwright`
 `erpnext` `soketi` `centrifugo` `mqtt` `snapotter` `imgcompress` `drawio` `lldap`
 `openldap` `monitoring` `all`
@@ -247,10 +273,40 @@ successful run) + a caddy edge named
 `plane-proxy` — NOT `proxy`, that alias belongs to the LDS edge router; DB/
 .cache/broker/object-storage are shared (Postgres `lds_plane`, Redis DB 0,
 RabbitMQ, RustFS `uploads` bucket); first visit runs the setup wizard).
-**Semgrep** = SAST, two services: `semgrep` (nginx SARIF viewer, `semgrep.test` /
-:4505) + `semgrep-scan` (pinned `semgrep/semgrep` CLI, its own run-only profile so
-it never auto-starts). `lds tools semgrep [path]` scans via `docker run` and
-writes `data/semgrep/reports/report.sarif`, shown by the viewer.
+**Semgrep** = SAST, two services: `semgrep` (self-contained findings dashboard,
+`semgrep.test` / :4505 — severity tiles + rule/file/tag breakdowns and facet
+filters, expandable findings with snippets, printable full report) + `semgrep-scan`
+(pinned `semgrep/semgrep` CLI, its own run-only profile so it never auto-starts);
+`SEMGREP_RULES` is a comma list (one `--config` each, default
+`p/default,p/security-audit`), plus `SEMGREP_SEVERITY` and `SEMGREP_ERROR=1`
+(exit 1 on findings). `lds tools semgrep [path]` scans via `docker run` and
+writes `data/semgrep/reports/report.sarif`, shown by the dashboard.
+**Sherlock** = public username search (`sherlock.test` / :4550): the official
+`sherlock/sherlock` CLI image with an LDS web interface; one web job at a time,
+reports in `data/sherlock/jobs/`. `lds tools sherlock <username> [options...]`
+runs the CLI separately, with output in `data/sherlock/` by default. Searches
+contact external sites; the unauthenticated UI must remain on trusted networks.
+**SonarQube** = code quality (bugs/smells/coverage/quality gates): `sonarqube`
+server at `sonarqube.test` / :4544 (rolling `community` tag, DB `lds_sonarqube`
+in shared postgres — so `postgres` is in the sonarqube profile chain, ES bootstrap
+checks disabled for Docker Desktop) + one-shot `sonar-scanner` image (own
+`sonar-scanner` profile, never auto-starts). UI browsing is login-free by default
+(`SONARQUBE_FORCE_AUTH=false` → forced auth off, anonymous read-only; admin
+actions + scans still authenticate). `lds tools sonar [path] [key]` waits for
+the server, resolves a scanner token (env/file accepted only if the server
+validates it — stale/foreign values are ignored), runs the scanner on
+`lds-network` (key: `[key]` arg > `SONAR_PROJECT_KEY` from `.env` > folder
+name; a key inherited from the shell env is ignored with a note, since stale
+terminals would otherwise silently retarget scans); `token` refreshes the cache
+and `reset` restores admin/admin
+(documented recovery SQL) after a UI password change. `sonarqube-init`
+reconciles the admin password with `SONAR_ADMIN_PASSWORD` on every `up`
+(applies it while the DB still has the default; warns on drift — the policy
+wants 12+ chars incl. an uppercase letter). The control panel serves a
+printable FULL report at `http://localhost/sonar-report.php` (project picker →
+gate, ratings, every measure, every issue, hotspots, per-file metrics, duplication
+groups and the analysis history; Print/Save-as-PDF or Download HTML — Community
+has no built-in export; reads the Web API anonymously).
 **CRG** (code-review-graph) = AI code-intelligence, same split: `crg` viewer at
 `crg.test` / :4530 + one-shot `lds/crg` scanner image (built from `configs/crg`;
 upstream ships no image) invoked by `lds tools crg <path>` → interactive D3 HTML
@@ -269,6 +325,14 @@ of containers/filesystems/deps, mirroring the semgrep split: `trivy` viewer at
 `trivy.test` / :4511 + one-shot `trivy-scan` (own profile, never auto-starts),
 invoked by `lds tools trivy [path]` / `lds tools trivy image <name>` → HTML
 report served by the viewer; the vuln DB is cached in `data/trivy/cache`.
+**OpenVAS** = deep DAST as an OUT-OF-STACK companion (NOT a profile/service in
+this compose): vendored Greenbone CE stack in `configs/openvas/` (compose.yaml +
+compose.lds.yml overlay, ~18 containers, data bind-mounted to `data/openvas/`),
+managed by `lds openvas <start|stop|restart|logs|ps|pull>`. UI `localhost:9392`
+(admin/admin) + TLS :8943; overlay joins the web container to `lds-network`
+(→ `openvas.test` via the proxy) and the scanner to `lds-dnsnet` (10.99.0.53) so
+`*.test` targets scan directly. Heavy (~4+ GB RAM, feed sync 20-60+ min first
+boot).
 **Instatic** = self-hosted visual CMS / website builder (`instatic.test` /
 :4528, admin at `/admin`; SQLite + uploads in `data/instatic/`; official image,
 pre-1.0). **ERPNext** = full ERP suite on Frappe (`erpnext.test` / :4529) — DB on
@@ -308,7 +372,8 @@ runner (warm container, browsers preinstalled) + report viewer at
 `playwright.test` / :4526 (UI Mode :4527); driven by `lds playwright` / `lds e2e` /
 `lds tools playwright`.
 
-Full detail: `docs/en/15-data-tools.md`. The `http://localhost` control panel
+Full detail: the per-service pages under `docs/en/services/` (indexed by
+`docs/en/15-data-tools.md`). The `http://localhost` control panel
 (`configs/web/dashboard/index.php`, served from `/var/lds-dashboard` outside the
 project path) links every tool/project with live status - there is no
 `__dashboard.test`. Its **`/docs.php`** page renders this repo's whole bilingual
@@ -411,3 +476,8 @@ proxy comes along regardless, since both live in the `php` profile).
   against the DHI kafka broker (4.x). Debezium, Apicurio, and kafka-ui have no
   DHI images, so they stay on `quay.io/debezium` / `apicurio/` / `ghcr.io/kafbat`;
   all are Apache-/open-licensed and tags are env-swappable.
+- Cassandra (`cassandra` profile) has no DHI image, so it runs the upstream
+  `cassandra:5.0.9` (Apache-2.0). `MAX_HEAP_SIZE`/`HEAP_NEWSIZE` must be set
+  (`cassandra-env.sh` sizes the JVM from the HOST's RAM, not `mem_limit`), and
+  only CQL (:9042 → host :4413) is published — internode :7000/:7001 and JMX
+  :7199 stay internal. First boot formats the volume (~60-120 s).

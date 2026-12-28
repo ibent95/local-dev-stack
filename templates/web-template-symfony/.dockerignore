@@ -1,0 +1,9 @@
+var/
+vendor/
+.git/
+supervisord.pid
+.env.local
+.env.local.php
+.env.*.local
+Dockerfile
+README.md

@@ -13,8 +13,9 @@ hot-reload, routed at `http://web-template-flask.test`.
 docker compose up -d              # http://web-template-flask.test
 ```
 
-Edit `app.py` — Flask reloads on save. For real templates, add a `templates/`
-dir and use `render_template`.
+Edit `app.py` — Flask reloads on save. The template ships a default page
+(rendered from `templates/index.html`) plus `/health`; add your own routes and
+templates under `templates/` as needed.
 
 ## Production image
 

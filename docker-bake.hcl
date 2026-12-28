@@ -11,9 +11,9 @@
 # Language dev bases pin their own OS/flavor + `-dev` DHI suffix; lds/nginx uses
 # the hardened runtime tag.
 variable "DHI_REGISTRY"   { default = "dhi.io" }
-variable "PHP_VERSION"    { default = "8.4" }
-variable "GO_VERSION"     { default = "1.26" }
-variable "RUST_VERSION"   { default = "1.96" }
+variable "PHP_VERSION"    { default = "8.6" }
+variable "GO_VERSION"     { default = "1.27" }
+variable "RUST_VERSION"   { default = "1.99" }
 variable "NODE_VERSION"   { default = "26.3" }
 variable "PYTHON_VERSION" { default = "3.14" }
 variable "JAVA_VERSION"   { default = "25" }
@@ -25,10 +25,10 @@ group "default" {
 }
 
 # The ONE PHP base — context is the repo root so it can bake configs/php-app/*.
+# PHP 8.6 for every PHP template/service (the 8.4 base was removed).
 target "php" {
   context    = "."
   dockerfile = "base-images/php/Dockerfile"
-  args       = { PHP_VERSION = "${PHP_VERSION}", DHI_REGISTRY = "${DHI_REGISTRY}" }
   tags       = ["lds/php:${PHP_VERSION}"]
 }
 

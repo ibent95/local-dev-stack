@@ -75,6 +75,12 @@ anything else on your machine. Each one is set by a `*_HOST_PORT` variable in
 </tr>
 <tr>
 <td></td>
+<td>Cassandra (CQL)</td>
+<td><code>localhost:4413</code></td>
+<td><code>cassandra:9042</code></td>
+</tr>
+<tr>
+<td></td>
 <td>RabbitMQ (AMQP)</td>
 <td><code>localhost:4410</code></td>
 <td><code>rabbitmq:5672</code></td>
@@ -174,7 +180,7 @@ anything else on your machine. Each one is set by a `*_HOST_PORT` variable in
 </tr>
 <tr>
 <td colspan="4">
-    <b>Admin tools</b> <code>4500–4543</code>
+    <b>Admin tools</b> <code>4500–4550</code>
 </td>
 </tr>
 <tr>
@@ -232,6 +238,12 @@ anything else on your machine. Each one is set by a `*_HOST_PORT` variable in
 </tr>
 <tr>
 <td></td>
+<td>Sherlock</td>
+<td><code>localhost:4550</code> (<code>sherlock.test</code>)</td>
+<td><code>sherlock:8080</code></td>
+</tr>
+<tr>
+<td></td>
 <td>OWASP ZAP — UI</td>
 <td><code>localhost:4510</code> (<code>zap.test</code>)</td>
 <td><code>zap:8080</code></td>
@@ -247,6 +259,54 @@ anything else on your machine. Each one is set by a `*_HOST_PORT` variable in
 <td>Trivy viewer</td>
 <td><code>localhost:4511</code> (<code>trivy.test</code>)</td>
 <td><code>trivy:8080</code></td>
+</tr>
+<tr>
+<td></td>
+<td>SonarQube</td>
+<td><code>localhost:4544</code> (<code>sonarqube.test</code>)</td>
+<td><code>sonarqube:9000</code></td>
+</tr>
+<tr>
+<td></td>
+<td>Meilisearch</td>
+<td><code>localhost:4545</code> (<code>meili.test</code>)</td>
+<td><code>meilisearch:7700</code></td>
+</tr>
+<tr>
+<td></td>
+<td>Keycloak</td>
+<td><code>localhost:4546</code> (<code>auth.test</code>)</td>
+<td><code>keycloak:8080</code> (+ <code>:9000</code> mgmt)</td>
+</tr>
+<tr>
+<td></td>
+<td>Loki</td>
+<td><code>localhost:4547</code> (<code>loki.test</code>)</td>
+<td><code>loki:3100</code></td>
+</tr>
+<tr>
+<td></td>
+<td>Tempo</td>
+<td><code>localhost:4548</code> (<code>tempo.test</code>)</td>
+<td><code>tempo:3200</code></td>
+</tr>
+<tr>
+<td></td>
+<td>OTLP (collector)</td>
+<td><code>localhost:4317</code> gRPC / <code>4318</code> HTTP</td>
+<td><code>otel-collector:4317/4318</code></td>
+</tr>
+<tr>
+<td></td>
+<td>OpenVAS — UI <i>(out-of-stack companion, <code>lds openvas</code>)</i></td>
+<td><code>localhost:9392</code> (<code>openvas.test</code>)</td>
+<td><code>lds-openvas-web:9392</code></td>
+</tr>
+<tr>
+<td></td>
+<td>OpenVAS — TLS <i>(out-of-stack companion)</i></td>
+<td><code>localhost:8943</code></td>
+<td><code>lds-openvas-nginx:443</code></td>
 </tr>
 <tr>
 <td></td>
@@ -355,6 +415,12 @@ anything else on your machine. Each one is set by a `*_HOST_PORT` variable in
 <td>Prometheus</td>
 <td><code>localhost:4533</code> (<code>prometheus.test</code>)</td>
 <td><code>prometheus:9090</code></td>
+</tr>
+<tr>
+<td></td>
+<td>cAdvisor</td>
+<td><code>localhost:4534</code></td>
+<td><code>cadvisor:8080</code></td>
 </tr>
 <tr>
 <td></td>

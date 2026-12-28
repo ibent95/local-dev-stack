@@ -38,7 +38,7 @@ banner "RM — force-remove containers";       "$ROOT/scripts/run/rm.sh" "$@";  
 banner "ENSURE BASE IMAGES — run build-bases only if lds/php or lds/nginx is missing"
 [ -f .env ] && { set -a; . ./.env; set +a; }
 need_bases=0
-docker image inspect "lds/php:${PHP_VERSION:-8.4}" >/dev/null 2>&1 || need_bases=1
+docker image inspect "lds/php:${PHP_VERSION:-8.6}" >/dev/null 2>&1 || need_bases=1
 docker image inspect "lds/nginx:${NGINX_VERSION:-1.27}" >/dev/null 2>&1 || need_bases=1
 if [ "$need_bases" -eq 1 ]; then
   echo "  required base image missing — handing off to build-bases…"

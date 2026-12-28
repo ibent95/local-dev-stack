@@ -53,7 +53,11 @@
 </tr>
 <tr>
 <td>`tools &lt;sub&gt;`</td>
-<td>`semgrep [path\|clear]` — jalankan/hapus report Semgrep · `trivy [path\|clear]` / `trivy image &lt;name&gt;` — jalankan/hapus report Trivy · `crg &lt;path&gt; [name]` — bangun code-review-graph + ekspor; lihat di `semgrep.test` / `trivy.test` / `crg.test` · `playwright &lt;…&gt;` — alias untuk `lds playwright` (lihat di bawah)</td>
+<td>`semgrep [path\|clear]` — jalankan/hapus report Semgrep · `sherlock &lt;username&gt; [options...]` — jalankan CLI resmi Sherlock (UI web di `sherlock.test`) · `trivy [path\|clear]` / `trivy image &lt;name&gt;` — jalankan/hapus report Trivy · `sonar [path\|token\|reset] [key]` — jalankan scan SonarQube / segarkan token analyzer / pulihkan login admin · `crg &lt;path&gt; [name]` — bangun code-review-graph + ekspor; lihat di `semgrep.test` / `trivy.test` / `sonarqube.test` / `crg.test` · `playwright &lt;…&gt;` — alias untuk `lds playwright` (lihat di bawah)</td>
+</tr>
+<tr>
+<td>`openvas &lt;sub&gt;`</td>
+<td>`start` · `stop` · `restart` · `logs` · `ps` · `pull` — kompanion OpenVAS/Greenbone CE (out-of-stack, berat; UI `localhost:9392` / `openvas.test`)</td>
 </tr>
 <tr>
 <td>`playwright &lt;sub&gt;`</td>
@@ -62,6 +66,14 @@
 <tr>
 <td>`certs [--force]`</td>
 <td>buat cert TLS dev wildcard `*.test` (untuk overlay `LDS_ENABLE_HTTPS`)</td>
+</tr>
+<tr>
+<td>`backup [--only a,b] [--volumes] [--keep N] [--list]`</td>
+<td>dump setiap database yang **sedang berjalan** (MySQL, MariaDB, Postgres, Mongo, Redis, Valkey, SQL Server) ke `data/backups/<timestamp>/` beserta manifest checksum; `--volumes` ikut meng-*tarball* volume tool, `--list` menampilkan folder, `--keep N` memangkas yang lama</td>
+</tr>
+<tr>
+<td>`restore [<folder>] [--only a,b] [--yes]`</td>
+<td>memulihkan folder tersebut ke stack yang berjalan (**menimpa data**; default folder terbaru). Pulihkan ke stack yang baru dihapus agar hasilnya persis</td>
 </tr>
 <tr>
 <td>`hosts-sync`</td>
