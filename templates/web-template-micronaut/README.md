@@ -1,30 +1,35 @@
 # web-template-micronaut
 
-Micronaut **web app** (Java, server-rendered views), dev run via `mvn mn:run` on
-`lds/java-dev`, routed at `http://web-template-micronaut.test` (:8080).
+Micronaut **web app** (Java, server-rendered HTML), dev run with
+`mvn compile exec:java` on `lds/java-dev`, routed at
+`http://web-template-micronaut.test` (:8080).
 
-> API counterpart: `svc-template-micronaut`.
+The Maven project and a shaded runnable jar are included — no external
+scaffold step. The API counterpart is `svc-template-micronaut` (JSON).
 
-## 1. Scaffold (once)
-
-Generate a Maven app from **https://launch.micronaut.io** (add the
-`views-thymeleaf` feature for server-side templates), unzip its contents into
-`src/` so `src/pom.xml` exists. Or:
+## Run
 
 ```bash
-curl -L "https://launch.micronaut.io/create/default/com.example.app?build=maven&features=views-thymeleaf" -o app.zip
+../../scripts/run/up.sh proxy     # once
+docker compose up -d              # http://web-template-micronaut.test
 ```
 
-## 2. Run
+Layout:
+
+```
+pom.xml                                  Micronaut 3 / Maven (fat jar + exec)
+src/main/java/com/example/micronaut/     Application + HomeController
+src/main/resources/application.properties
+```
+
+The dev container runs `mvn compile exec:java`; after editing Java, restart the
+service (`docker compose restart app`) to pick up the change.
+
+## Production image
 
 ```bash
-../../scripts/run/up.sh proxy
-docker compose up -d        # http://web-template-micronaut.test
+docker build --target prod -t my-micronaut:prod .
+docker run --rm -p 8080:8080 my-micronaut:prod
 ```
 
-## Production
-
-```bash
-docker compose run --rm app mvn package
-# run the produced target/*.jar on an eclipse-temurin:21-jre image
-```
+The prod stage copies the shaded `target/app.jar` and runs it on a JRE 21 image.
