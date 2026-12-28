@@ -103,9 +103,11 @@ goto end
 :pathvar
 set "PVAR="
 if /I "%~1"=="go" set "PVAR=GO_PROJECTS_PATH"
+if /I "%~1"=="laravelgo" set "PVAR=GO_PROJECTS_PATH"
 if /I "%~1"=="buffalo" set "PVAR=GO_PROJECTS_PATH"
 if /I "%~1"=="beego" set "PVAR=GO_PROJECTS_PATH"
 if /I "%~1"=="rust" set "PVAR=RUST_PROJECTS_PATH"
+if /I "%~1"=="laravelrust" set "PVAR=RUST_PROJECTS_PATH"
 if /I "%~1"=="loco" set "PVAR=RUST_PROJECTS_PATH"
 if /I "%~1"=="node" set "PVAR=NODE_PROJECTS_PATH"
 if /I "%~1"=="express" set "PVAR=NODE_PROJECTS_PATH"
@@ -140,7 +142,7 @@ exit /b
 echo Usage: lds new ^<type^> ^<name^> [host]
 echo   type: php ^| ^<tech^> ^| ^<role^>-^<tech^>   (role = svc^|web^|cron; bare tech -^> web)
 echo   tech: go rust loco node python java php buffalo beego express flask fastapi django
-echo         laravel symfony slim webman codeigniter cakephp
+echo         laravel laravelgo laravelrust symfony slim webman codeigniter cakephp
 echo         springboot micronaut quarkus vaadin angular react
 echo   (bare php = plain mass-vhost folder; web-php = native PHP web template)
 echo   cron (scheduled job): cron-shell cron-python cron-node cron-go cron-php cron-rust

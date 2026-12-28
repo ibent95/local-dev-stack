@@ -11,7 +11,7 @@ Dan dibagi **native vs framework**:
   module), `python` (http.server), `java` (Servlet), `php` (front controller
   polos di php-fpm, `web-template-php`); `rust` memakai Actix Web 4 untuk
   template web dan axum untuk template API (tidak ada HTTP stdlib).
-- **Framework** (template terpisah): `springboot`, `buffalo`, `beego`, `goravel`, `express`, `flask`,
+- **Framework** (template terpisah): `springboot`, `buffalo`, `beego`, `goravel`, `laravelgo`, `laravelrust`, `express`, `flask`,
   `fastapi`, `django`, `laravel`, `angular`, `react` (+ lainnya bila ditambah).
 
 **Baseline web:** `web-template-rust` jadi acuan pola web UI bersama — halaman
