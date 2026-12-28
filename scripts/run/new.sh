@@ -27,7 +27,7 @@ usage() {
 Usage: lds new <type> <name> [host]
   <type>  php | <tech> | <role>-<tech>     (role = svc|web|cron; bare tech -> web)
           tech: go goravel rust loco node python java php buffalo beego express flask fastapi django
-                laravel symfony slim webman codeigniter cakephp
+                laravel laravelgo laravelrust symfony slim webman codeigniter cakephp
                 springboot micronaut quarkus vaadin angular react
           (bare php = plain mass-vhost folder; web-php = native PHP web template)
           cron (scheduled job; lands in the tech's path — cron-shell -> JOBS_PROJECTS_PATH):
@@ -54,8 +54,8 @@ EOF
 # tech keyword -> the env var holding its projects path
 path_var_for() {
   case "$1" in
-    go|buffalo|beego|goravel)         echo GO_PROJECTS_PATH ;;
-    rust|loco)                            echo RUST_PROJECTS_PATH ;;
+    go|buffalo|beego|goravel|laravelgo)       echo GO_PROJECTS_PATH ;;
+    rust|loco|laravelrust)                     echo RUST_PROJECTS_PATH ;;
     node|express|angular|react)           echo NODE_PROJECTS_PATH ;;
     python|flask|fastapi|django)          echo PYTHON_PROJECTS_PATH ;;
     java|springboot|micronaut|quarkus|vaadin) echo JAVA_PROJECTS_PATH ;;

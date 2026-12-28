@@ -211,6 +211,20 @@ The native `web-template-go`, `web-template-python`, `web-template-java` and
 <td>included</td>
 </tr>
 <tr>
+<td>`web-template-laravelgo`</td>
+<td>Go — Laravel for Go (Inertia/React)</td>
+<td>air</td>
+<td>http://web-template-laravelgo.test</td>
+<td>included</td>
+</tr>
+<tr>
+<td>`web-template-laravelrust`</td>
+<td>Rust — Laravel for Rust (Inertia/React)</td>
+<td>nodemon/cargo run</td>
+<td>http://web-template-laravelrust.test</td>
+<td>included</td>
+</tr>
+<tr>
 <td>`web-template-node`</td>
 <td>Node — `http` module (native)</td>
 <td>tsx watch</td>
@@ -373,7 +387,7 @@ php-fpm; Rust uses Actix Web 4 / axum as it has no stdlib HTTP server).
 Bare `php` stays the plain mass-vhost folder; `web-php` is the native PHP web
 template. Frameworks (separate templates): `springboot`,
 `micronaut`, `quarkus`, `vaadin` (Java) · `buffalo`, `beego` (Go) · `express` (Node) · `flask`, `fastapi`,
-`django` (Python) · `laravel`, `symfony`, `slim`, `webman`, `codeigniter`,
+`django` (Python) · `laravel`, `laravelgo`, `laravelrust`, `symfony`, `slim`, `webman`, `codeigniter`,
 `cakephp` (PHP) · `angular`, `react` (SPA).
 
 - **Code included** — run and go.
