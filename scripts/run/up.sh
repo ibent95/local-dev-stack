@@ -35,7 +35,7 @@ if [ $# -gt 0 ]; then
 else
   profiles=()
   # Canonical profile order; each maps to LDS_ENABLE_<UPPER>=true in .env.
-  for p in proxy php mysql mariadb mssql oracle postgres mongo redis valkey memcached rabbitmq kafka phpcacheadmin dbx soketi centrifugo mqtt drawdb hop superset metabase hoppscotch plane semgrep zap trivy sonarqube crg vaultwarden mail penpot instatic analytics tasks wiki openwa headlessx playwright erpnext rustfs duckdb trino snapotter imgcompress drawio lldap openldap search keycloak monitoring; do
+  for p in proxy php mysql mariadb mssql oracle postgres mongo redis valkey memcached cassandra rabbitmq kafka phpcacheadmin dbx soketi centrifugo mqtt drawdb hop superset metabase hoppscotch plane semgrep sherlock zap trivy sonarqube crg vaultwarden mail penpot instatic analytics tasks wiki openwa headlessx playwright erpnext rustfs duckdb trino snapotter imgcompress drawio lldap openldap search keycloak monitoring; do
     var="LDS_ENABLE_$(printf '%s' "$p" | tr '[:lower:]' '[:upper:]')"
     val="$(grep -E "^[[:space:]]*${var}=" .env 2>/dev/null | tail -1 | cut -d= -f2- | sed 's/#.*//' | tr -d '[:space:]\r')"
     case "$val" in
@@ -116,7 +116,7 @@ subdone() { printf -- '-------- up: %s: done --------\n' "$SUB"; }
 # The php/all profile needs the lds/php base image — build it once if missing.
 case " ${profiles[*]} " in
   *" php "*|*" all "*)
-    if ! docker image inspect "lds/php:${PHP_VERSION:-8.4}" >/dev/null 2>&1; then
+    if ! docker image inspect "lds/php:${PHP_VERSION:-8.6}" >/dev/null 2>&1; then
       sub "build lds/php base (first run)"
       ( cd "$ROOT" && docker buildx bake -f docker-bake.hcl --load php )
       subdone

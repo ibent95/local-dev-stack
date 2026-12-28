@@ -1,0 +1,11 @@
+use crate::error::AppError;
+use crate::models::{{name}}_model::Model;
+use crate::repositories::{{name}}_repository;
+use crate::shared::database::AppDatabase;
+
+/// Business rules belong here, while the repository owns database access.
+pub async fn find_by_id(db: &AppDatabase, id: i64) -> Result<Model, AppError> {
+    {{name}}_repository::find_by_id(db, id)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("{{NamePascal}} {id} not found")))
+}

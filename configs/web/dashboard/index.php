@@ -41,6 +41,7 @@ $serviceGroups = [
         'MongoDB'    => ['mongo', 27017],
         'SQL Server' => ['mssql', 1433],
         'Oracle'     => ['oracle', 1521],
+        'Cassandra'  => ['cassandra', 9042],
         'RabbitMQ'   => ['rabbitmq', 5672],
         'DuckDB'     => ['duckdb', null], // embedded file engine — no network port
     ],
@@ -97,6 +98,7 @@ $uiGroups = [
     ],
     'Browser automation & scraping' => [
         ['label' => 'HeadlessX',     'desc' => 'undetected browser automation · API :4516 · MCP /mcp', 'url' => '//headlessx.test', 'alt' => 'localhost:4515', 'health' => ['headlessx-web', 3000]],
+        ['label' => 'Sherlock',      'desc' => 'username search · public profiles', 'url' => '//sherlock.test', 'alt' => 'localhost:4550', 'health' => ['sherlock', 8080]],
     ],
     'Design' => [
         ['label' => 'Penpot',        'desc' => 'collaborative design',    'url' => '//penpot.test',     'alt' => 'localhost:4518', 'health' => ['penpot-frontend', 8080]],
@@ -131,7 +133,7 @@ $uiGroups = [
         ['label' => 'cAdvisor',      'desc' => 'per-container CPU / memory / network', 'url' => 'http://localhost:4534', 'alt' => 'localhost:4534', 'health' => ['cadvisor', 8080]],
     ],
     'Search & identity' => [
-        ['label' => 'Meilisearch',   'desc' => 'instant search API · no UI · bearer key', 'url' => '//meili.test/health', 'alt' => 'localhost:4545', 'health' => ['meilisearch', 7700]],
+        ['label' => 'Meilisearch',   'desc' => 'search dashboard · no login in dev', 'url' => '//meili.test/', 'alt' => 'localhost:4545', 'health' => ['meilisearch', 7700]],
         // Keycloak has NO direct-port alt link: the console pins its origin in
         // KEYCLOAK_PUBLIC_URL, and opening it via localhost:4546 makes its
         // 3rd-party-cookie iframe cross-origin (CSP frame-src 'self') — the

@@ -19,7 +19,7 @@ Agar `http://<nama>.test` terbuka di browser, OS host harus meresolusi
 </tr>
 <tr>
 <td>**`lds hosts-sync`** (berkas hosts)</td>
-<td>hanya nama yang ditulisnya (folder PHP + UI stack)</td>
+<td>hanya nama yang ditulisnya (folder PHP, proyek stack lain, UI stack)</td>
 <td>coba cepat / mesin terkunci yang tak bisa ubah DNS</td>
 </tr>
 </tbody>
@@ -114,8 +114,11 @@ benar-benar dibaca resolver OS. Di Windows itu
 lds hosts-sync
 ```
 
-Ia menulis satu entri per folder proyek PHP di bawah `PHP_PROJECTS_PATH`, plus
-UI web / dashboard broker stack, dikelompokkan per kategori: `cache.test`,
+Ia menulis satu entri per folder proyek PHP di bawah `PHP_PROJECTS_PATH`, satu
+per proyek Go/Rust/Node/Python/Java (di bawah `GO_`/`RUST_`/`NODE_`/`PYTHON_`/
+`JAVA_` `PROJECTS_PATH`) yang `.env`-nya men-set `APP_HOST` atau compose-nya
+men-set `VIRTUAL_HOST`, plus UI web / dashboard broker stack, dikelompokkan
+per kategori: `cache.test`,
 `db.test`, `vaultwarden.test`, `auth.test` (Keycloak), `meili.test`
 (Meilisearch), `prometheus.test`, `grafana.test`, `loki.test`, `tempo.test`,
 `centrifugo.test`, `mqtt.test`, `ws.test`, dan UI tool lainnya. **Jalankan ulang

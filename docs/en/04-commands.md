@@ -53,7 +53,7 @@
 </tr>
 <tr>
 <td>`tools &lt;sub&gt;`</td>
-<td>`semgrep [path\|clear]` — run/clear Semgrep report · `trivy [path\|clear]` / `trivy image &lt;name&gt;` — run/clear Trivy report · `sonar [path\|token\|reset] [key]` — run a SonarQube scan / refresh the analyzer token / restore the admin login · `crg &lt;path&gt; [name]` — build a code-review-graph + export it; view at `semgrep.test` / `trivy.test` / `sonarqube.test` / `crg.test` · `playwright &lt;…&gt;` — alias for `lds playwright` (see below)</td>
+<td>`semgrep [path\|clear]` — run/clear Semgrep report · `sherlock &lt;username&gt; [options...]` — run the official Sherlock CLI (web UI at `sherlock.test`) · `trivy [path\|clear]` / `trivy image &lt;name&gt;` — run/clear Trivy report · `sonar [path\|token\|reset] [key]` — run a SonarQube scan / refresh the analyzer token / restore the admin login · `crg &lt;path&gt; [name]` — build a code-review-graph + export it; view at `semgrep.test` / `trivy.test` / `sonarqube.test` / `crg.test` · `playwright &lt;…&gt;` — alias for `lds playwright` (see below)</td>
 </tr>
 <tr>
 <td>`openvas &lt;sub&gt;`</td>

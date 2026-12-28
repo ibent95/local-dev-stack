@@ -218,9 +218,9 @@ bootable, buildable, and documented its (v2) toolchain.
 - **Patch survives reinstalls** — cweagans/composer-patches (dev dep) +
   `extra.patches` in `composer.json` + `patches/nativephp-desktop-laravel13-commands.patch`
   + `patches.lock.json`; `composer reinstall nativephp/desktop` re-applies it.
-- **Containerized build** — `lds/nativephp-dev` (FROM `lds/php:8.4` +
-  `php8.4-sqlite3` + `patch`), registered in docker-bake.hcl (default group),
-  and `desktop/build.sh|build.bat nativephp` → composer install + vite build +
+- **Containerized build** — `lds/nativephp-dev` (FROM `lds/php` 8.6 +
+  `patch`), registered in docker-bake.hcl (default group), and
+  `desktop/build.sh|build.bat nativephp` → composer install + vite build +
   artisan check (a compile-check; per-OS installers build on the host).
 
 ### Files changed (iteration 2)
@@ -232,7 +232,7 @@ bootable, buildable, and documented its (v2) toolchain.
 | `desktop/nativephp/patches/nativephp-desktop-laravel13-commands.patch` | FreshCommand + WipeDatabaseCommand signature fix |
 | `desktop/nativephp/patches.lock.json` | applied-patch record |
 | `desktop/nativephp/README.md` | stock Laravel boilerplate → variant C README (status, patch, v2 flow) |
-| `base-images/nativephp-dev/Dockerfile` | `lds/php` + `php8.4-sqlite3` + `patch` |
+| `base-images/nativephp-dev/Dockerfile` | `lds/php` 8.6 + `patch` |
 | `docker-bake.hcl` | `nativephp-dev` target + default group |
 | `desktop/build.sh` / `desktop/build.bat` | `nativephp` target |
 | `desktop/README.md` | variant C row + containerized-build section |
@@ -245,7 +245,7 @@ bootable, buildable, and documented its (v2) toolchain.
 | `php artisan list` | ✅ exit 0; 16 `native:*` / `bifrost:*` commands; `migrate:fresh`/`db:wipe` remain Laravel's own |
 | `composer reinstall nativephp/desktop` (pristine vendor → patched) | ✅ patch re-applies; `composer validate` valid |
 | `npm install` + `npm run build` | ✅ Vite build clean |
-| `docker buildx bake --load nativephp-dev` | ✅ `lds/nativephp-dev:8.4` built |
+| `docker buildx bake --load nativephp-dev` | ✅ `lds/nativephp-dev:8.6` built |
 | `desktop/build.sh nativephp` | ✅ composer install + vite build + `artisan list OK` inside the image |
 | Live run (`native:run` / Electron) | ⏳ needs nativephp account (`bifrost:login`) + GUI — documented, not executed |
 

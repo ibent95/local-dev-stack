@@ -6,8 +6,8 @@ REM compose up (up.bat calls it as a post-up hook).
 REM Three idempotent stages: 1) plugins/agents (JDBC + LDAP Studio + Kafka
 REM Studio + RabbitMQ agent, only when missing, failures are warnings - the
 REM next run retries), 2) DB connections (only when the list is empty, never
-REM clobbers), 3) per-connection seeds (LLDAP + OpenLDAP + Kafka + RabbitMQ,
-REM skipped per entry when that name already exists).
+REM clobbers), 3) per-connection seeds (LLDAP + OpenLDAP + Kafka + RabbitMQ +
+REM Valkey + Cassandra, skipped per entry when that name already exists).
 REM Note: the API returns single-line JSON that can exceed cmd's 8191-char
 REM set/findstr limits, so the plugin and name checks go through PowerShell.
 setlocal enabledelayedexpansion
@@ -48,7 +48,8 @@ REM --- Stage 1: plugins + agent drivers, only when missing --------------------
 call :ensure_jdbc_plugin
 call :ensure_marketplace_plugin "io.dbx.ldap"
 call :ensure_marketplace_plugin "io.dbx.kafka"
-call :ensure_rabbitmq_agent
+call :ensure_agent rabbitmq RabbitMQ
+call :ensure_agent cassandra Cassandra
 
 REM --- Stage 2: DB connections, only when the list is empty -----------------
 REM exit codes: 0 = has connections, 1 = empty, 2 = list unreadable.
@@ -79,6 +80,8 @@ if errorlevel 1 set "SEED_FAILED=1"
 call :seed_conn "RabbitMQ (LDS)" "configs\dbx\connections.rabbitmq.seed.json"
 if errorlevel 1 set "SEED_FAILED=1"
 call :seed_conn "Valkey (LDS)" "configs\dbx\connections.valkey.seed.json"
+if errorlevel 1 set "SEED_FAILED=1"
+call :seed_conn "Cassandra (LDS)" "configs\dbx\connections.cassandra.seed.json"
 if errorlevel 1 set "SEED_FAILED=1"
 
 popd
@@ -115,15 +118,18 @@ if errorlevel 1 (
 )
 exit /b 0
 
-:ensure_rabbitmq_agent
-powershell -NoProfile -Command "try { $r = Invoke-RestMethod -Uri '!URL!/api/agents/installed/rabbitmq' -TimeoutSec 15; if ($r -eq $true) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
+:ensure_agent
+REM Agent drivers: `mq` needs the RabbitMQ agent, `cassandra` needs its own.
+set "ATYPE=%~1"
+set "ALABEL=%~2"
+powershell -NoProfile -Command "try { $r = Invoke-RestMethod -Uri '!URL!/api/agents/installed/%ATYPE%' -TimeoutSec 15; if ($r -eq $true) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
 if not errorlevel 1 exit /b 0
-echo DBX: installing RabbitMQ agent driver ^(first run downloads it^)...
-curl -sf --max-time 300 -X POST -H "Content-Type: application/json" -d "{\"dbType\":\"rabbitmq\",\"operationId\":\"seed-!RANDOM!\"}" "!URL!/api/agents/install" >nul 2>&1
+echo DBX: installing %ALABEL% agent driver ^(first run downloads it^)...
+curl -sf --max-time 300 -X POST -H "Content-Type: application/json" -d "{\"dbType\":\"%ATYPE%\",\"operationId\":\"seed-!RANDOM!-%ATYPE%\"}" "!URL!/api/agents/install" >nul 2>&1
 if errorlevel 1 (
-  echo DBX: RabbitMQ agent driver install FAILED - will retry on the next 'lds up dbx' or from dbx.test Driver Store.
+  echo DBX: %ALABEL% agent driver install FAILED - will retry on the next 'lds up dbx' or from dbx.test Driver Store.
 ) else (
-  echo DBX: RabbitMQ agent driver install started.
+  echo DBX: %ALABEL% agent driver install started.
 )
 exit /b 0
 

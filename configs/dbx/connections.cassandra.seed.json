@@ -1,0 +1,16 @@
+{
+  "configs": [
+    {
+      "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "name": "Cassandra (LDS)",
+      "db_type": "cassandra",
+      "host": "cassandra",
+      "port": 9042,
+      "username": "cassandra",
+      "password": "",
+      "database": "",
+      "ssl": false,
+      "save_password": true
+    }
+  ]
+}

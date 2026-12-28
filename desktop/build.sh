@@ -48,9 +48,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 # Load .env for the base-image tags (RUST_VERSION / JAVA_VERSION / PHP_VERSION).
-RUST_VERSION="1.96"
+RUST_VERSION="1.99"
 JAVA_VERSION="25"
-PHP_VERSION="8.4"
+PHP_VERSION="8.6"
 if [ -f .env ]; then
   while IFS='=' read -r k v; do
     case "$k" in

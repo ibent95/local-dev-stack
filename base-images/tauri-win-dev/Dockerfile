@@ -19,7 +19,7 @@
 #   this image produces the raw .exe only. Ship WebView2Loader.dll alongside
 #   the .exe at runtime (tauri needs it on Windows).
 # =============================================================================
-ARG RUST_VERSION=1.96
+ARG RUST_VERSION=1.99
 FROM lds/tauri-dev:${RUST_VERSION}
 
 USER root
@@ -36,7 +36,7 @@ RUN apk add --no-cache \
 RUN wget -qO /tmp/rustup-init https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-musl/rustup-init \
     && chmod +x /tmp/rustup-init \
     && /tmp/rustup-init -y --profile minimal \
-        --default-toolchain 1.97.1 \
+        --default-toolchain 1.99.1 \
         --target x86_64-pc-windows-gnu \
     && rm -f /tmp/rustup-init
 

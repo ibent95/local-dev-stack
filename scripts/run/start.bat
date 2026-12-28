@@ -34,7 +34,7 @@ REM from the standalone `lds build-bases`, which always (re)builds them all.
 call :banner "ENSURE BASE IMAGES - run build-bases only if lds/php or lds/nginx is missing"
 if not exist .env copy .env.example .env >nul
 if exist .env for /f "usebackq eol=# tokens=1,* delims==" %%a in (".env") do if not defined %%a set "%%a=%%b"
-if "%PHP_VERSION%"=="" set "PHP_VERSION=8.4"
+if "%PHP_VERSION%"=="" set "PHP_VERSION=8.6"
 if "%NGINX_VERSION%"=="" set "NGINX_VERSION=1.27"
 set "NEED_BASES="
 docker image inspect "lds/php:%PHP_VERSION%" >nul 2>&1 || set "NEED_BASES=1"

@@ -1,0 +1,3 @@
+/// Add database access here. See `example_repository`, or use `make module`
+/// to generate a repository already connected to its model.
+pub struct {{NamePascal}}Repository;

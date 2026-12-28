@@ -19,9 +19,9 @@ REM ===========================================================================
 setlocal enabledelayedexpansion
 pushd "%~dp0.."
 
-set "RUST_VERSION=1.96"
+set "RUST_VERSION=1.99"
 set "JAVA_VERSION=25"
-set "PHP_VERSION=8.4"
+set "PHP_VERSION=8.6"
 if exist .env for /f "usebackq eol=# tokens=1,* delims==" %%a in (".env") do (
   if /I "%%a"=="RUST_VERSION" set "RUST_VERSION=%%b"
   if /I "%%a"=="JAVA_VERSION" set "JAVA_VERSION=%%b"

@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Symfony {{ symfonyVersion }}{% endblock %}
+
+{% block body %}
+<style>
+    body { font-family: system-ui, sans-serif; margin: 0; display: grid; place-items: center; min-height: 100vh; background: #0f1115; color: #e8e8e8; }
+    main { max-width: 40rem; padding: 2rem; }
+    code { color: #7cc6ff; }
+</style>
+<main>
+    <h1>Symfony {{ symfonyVersion }} is running</h1>
+    <p>PHP {{ phpVersion }} · <code>web-template-symfony</code></p>
+    <p>If you see this page, nginx, php-fpm and the Symfony kernel are wired correctly.</p>
+</main>
+{% endblock %}

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Fallback to the dns container: write each PHP project + stack web UI into the
-# OS hosts file as <name>.test -> 127.0.0.1.
+# Fallback to the dns container: write each project (PHP folders, plus any
+# other-stack project that sets its own hostname) and each stack web UI into
+# the OS hosts file as <name>.test -> 127.0.0.1.
 #
 #   Linux / WSL   /etc/hosts                          (root or sudo)
 #   Git Bash      %WINDIR%\System32\drivers\etc\hosts (the file Windows DNS and
@@ -90,6 +91,63 @@ for d in "$projdir"/*/; do
 done
 if [ "$proj" -eq 0 ]; then bann "#   (no project folders yet)"; printf '    (none yet — drop a folder into %s)\n' "$projdir"; fi
 
+# --- Other stacks: <root>/<project>/ that sets its own hostname (APP_HOST in
+# its .env, or VIRTUAL_HOST in its compose file). Unlike PHP folders, where
+# nginx serves www/<folder> at <folder>.test, the folder name here is not the
+# host - read it from the project itself. ---
+host_of() {
+  h=""
+  if [ -f "$1/.env" ]; then
+    h="$(grep -m1 '^APP_HOST=' "$1/.env" 2>/dev/null || true)"
+    h="${h#APP_HOST=}"
+    h="${h%%#*}"
+    h="$(printf '%s' "$h" | tr -d '\r[:space:]')"
+  fi
+  if [ -z "$h" ]; then
+    for c in docker-compose.yml docker-compose.yaml compose.yml compose.yaml; do
+      [ -f "$1/$c" ] || continue
+      line="$(grep -m1 'VIRTUAL_HOST' "$1/$c" 2>/dev/null || true)"
+      case "$line" in
+        *'\${APP_HOST:-'*)
+          h="${line#*\$\{APP_HOST:-}"
+          h="${h%%\}*}"
+          h="$(printf '%s' "$h" | tr -d '\r[:space:]')"
+          ;;
+        *VIRTUAL_HOST:*)
+          h="${line#*VIRTUAL_HOST:}"
+          h="${h%%#*}"
+          h="$(printf '%s' "$h" | tr -d '\r[:space:]\042\047')"
+          case "$h" in *'$'*|'') h="" ;; esac
+          ;;
+      esac
+      [ -z "$h" ] || break
+    done
+  fi
+  printf '%s' "$h"
+}
+
+group "Projects — other stacks"
+other=0
+seen=" "
+for key in GO_PROJECTS_PATH RUST_PROJECTS_PATH NODE_PROJECTS_PATH PYTHON_PROJECTS_PATH JAVA_PROJECTS_PATH; do
+  root="${!key:-}"
+  [ -n "$root" ] && [ -d "$root" ] || continue
+  for d in "$root"/*/; do
+    [ -d "$d" ] || continue
+    d="${d%/}"
+    h="$(host_of "$d")"
+    [ -n "$h" ] || continue
+    case "$seen" in *" $h "*) continue ;; esac
+    seen="$seen$h "
+    add "$h" "($d)"
+    other=$((other+1))
+  done
+done
+if [ "$other" -eq 0 ]; then
+  bann "#   (no other-stack project sets APP_HOST/VIRTUAL_HOST yet)"
+  printf '    (none yet \xe2\x80\x94 add APP_HOST to a Go/Rust/Node/Python/Java project)\n'
+fi
+
 # --- Tools & UIs: stack services routed by VIRTUAL_HOST (not www folders).
 # Grouped to mirror the localhost control panel. Entries are harmless when the
 # matching profile is off — the proxy just has nothing to route there yet. ---
@@ -138,6 +196,7 @@ add "${PLAYWRIGHT_REPORT_HOST:-playwright.test}" "(Playwright E2E report viewer)
 group "Security tools"
 add "${TRIVY_HOST:-trivy.test}"
 add "${ZAP_HOST:-zap.test}"
+add "${SHERLOCK_HOST:-sherlock.test}" "(Sherlock username search)"
 add "${OPENVAS_HOST:-openvas.test}" "(OpenVAS/Greenbone companion — start with 'lds openvas start')"
 
 group "LDS apps"
@@ -149,7 +208,7 @@ group "Analytical query engines"
 add "${DUCKDB_HOST:-duckdb.test}"
 
 group "Search"
-add "${MEILISEARCH_HOST:-meili.test}" "(API-only, no web UI, development mode)"
+add "${MEILISEARCH_HOST:-meili.test}" "(admin dashboard + API, no login in dev)"
 
 group "Monitoring"
 add "${PROMETHEUS_HOST:-prometheus.test}" "(metrics TSDB)"

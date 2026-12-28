@@ -1,0 +1,35 @@
+# Requires the local-dev-stack proxy to be running:  lds up proxy
+name: web-template-loco
+
+services:
+  loco:
+    build:
+      context: .
+      target: dev
+    container_name: web-template-loco
+    restart: unless-stopped
+    environment:
+      VIRTUAL_HOST: ${APP_HOST:-web-template-loco.test}   # -> http://web-template-loco.test
+      HOSTNAME: ${APP_HOST:-web-template-loco.test}
+      VIRTUAL_PORT: "3000"
+      PORT: ${PORT:-3000}
+      BINDING: ${BINDING:-0.0.0.0}
+      APP_ENV: ${APP_ENV:-develop}
+      DATABASE_URL: ${DATABASE_URL:-sqlite://data/app.db?mode=rwc}
+      RUST_LOG: ${RUST_LOG:-}
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - ./:/app
+      - cargo-cache:/root/.cargo/registry
+      - target-cache:/app/target
+    expose:
+      - "3000"
+    networks: [lds-network]
+
+networks:
+  lds-network:
+    external: true
+
+volumes:
+  cargo-cache:
+  target-cache:

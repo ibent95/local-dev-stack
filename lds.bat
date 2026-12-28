@@ -7,6 +7,7 @@ setlocal enabledelayedexpansion
 set "ROOT=%~dp0"
 set "CMD=%~1"
 if "%CMD%"=="" set "CMD=help"
+if /I "%CMD%"=="tools" if /I "%~2"=="sherlock" goto sherlock_tools
 
 REM collect all args after the command into REST
 set "REST="
@@ -58,6 +59,21 @@ if /I "%CMD%"=="--help"              goto help
 echo Unknown command: %CMD%
 goto help
 
+:sherlock_tools
+setlocal DisableDelayedExpansion
+shift
+shift
+set "SHERLOCK_ARGS="
+:sherlock_args
+if "%~1"=="" goto sherlock_run
+set "SHERLOCK_ARGS=%SHERLOCK_ARGS% %1"
+shift
+goto sherlock_args
+:sherlock_run
+call "%ROOT%scripts\run\sherlock.bat" %SHERLOCK_ARGS%
+set "SHERLOCK_RC=%ERRORLEVEL%"
+endlocal & endlocal & exit /b %SHERLOCK_RC%
+
 :kafka
 for /f "tokens=1*" %%a in ("%REST%") do ( set "SUB=%%a" & set "SUBREST=%%b" )
 if /I "!SUB!"=="topics"              ( call "%ROOT%scripts\run\kafka-topics.bat" !SUBREST! & goto end )
@@ -87,7 +103,7 @@ if /I "!SUB!"=="trivy"      ( call "%ROOT%scripts\run\trivy.bat" !SUBREST! & got
 if /I "!SUB!"=="sonar"      ( call "%ROOT%scripts\run\sonar.bat" !SUBREST! & goto end )
 if /I "!SUB!"=="crg"        ( call "%ROOT%scripts\run\crg.bat" !SUBREST! & goto end )
 if /I "!SUB!"=="playwright" ( call "%ROOT%scripts\run\playwright.bat" !SUBREST! & goto end )
-echo usage: lds tools ^<semgrep [path^|clear] ^| trivy [path^|clear] ^| trivy image ^<name^> ^| sonar [path^|token^|reset] [key] ^| crg ^<path^> [name] ^| playwright ^<init^|run^|codegen^|ui^|shell^|report^>^>
+echo usage: lds tools ^<semgrep [path^|clear] ^| sherlock ^<username^> [options...] ^| trivy [path^|clear] ^| trivy image ^<name^> ^| sonar [path^|token^|reset] [key] ^| crg ^<path^> [name] ^| playwright ^<init^|run^|codegen^|ui^|shell^|report^>^>
 goto end
 
 :headlessx
@@ -117,9 +133,9 @@ echo   exec ^<service^> [cmd...]       run a command (or open a shell) in a serv
 echo.
 echo  kafka ^<sub^>                    topics ^| connect-plugin [--generic^|--debezium] ^<name^> ^| register-connectors ^| init
 echo  db ^<sub^>                       init [mysql^|postgres^|mongo^|all] ^| seed (DBX connections)
-echo  tools ^<sub^>                    semgrep [path^|clear] ^| trivy [path^|clear] ^| trivy image ^<name^>
+echo  tools ^<sub^>                    semgrep [path^|clear] ^| sherlock ^<username^> [options...] ^| trivy [path^|clear] ^| trivy image ^<name^>
 echo                                 ^| sonar [path^|token^|reset] [key] ^| crg ^<path^> [name] ^| playwright ^<init^|run^|codegen^|ui^|shell^|report^> (alias)
-echo                                 (scan; view at semgrep.test / trivy.test / sonarqube.test / crg.test via the matching up)
+echo                                 (view at sherlock.test / semgrep.test / trivy.test / sonarqube.test / crg.test via the matching up)
 echo.
 echo  openvas ^<sub^>                  start ^| stop ^| restart ^| logs ^| ps ^| pull - OpenVAS/Greenbone
 echo                                 CE companion ^(out-of-stack, heavy; UI http://127.0.0.1:9392^)

@@ -55,19 +55,87 @@ scrape_configs:
     static_configs:
       - targets: ["otel-collector:8888"]
 
-  # Keycloak exposes /metrics on its management port when the `keycloak`
-  # profile runs. Self-registering: Prometheus drops the target cleanly while
-  # it is off (no metric), so enabling it costs nothing.
+  # Keycloak exposes /metrics on its management port (9000). Self-registering:
+  # Prometheus drops the target cleanly while Keycloak is off — no metric,
+  # never breaks Prometheus itself.
   - job_name: keycloak
     static_configs:
       - targets: ["keycloak:9000"]
-    # Empty when Keycloak is off — the scrape just fails silently (DOWN target).
-    # Comment the block out if you would rather not see the red target.
 
-  # --- Your services ----------------------------------------------------------
+  # MeiliSearch exposes /metrics on its HTTP port (7700) but requires the
+  # X-Meili-API-Key header, which Prometheus scrape_configs cannot send.
+  # Uncomment only if you add a sidecar/proxy that strips or forwards the header:
+  #
+  # - job_name: meilisearch
+  #   static_configs:
+  #     - targets: ["meilisearch:7700"]
+
+  # Kafka UI exposes Prometheus metrics on its HTTP port (8080).
+  - job_name: kafka-ui
+    static_configs:
+      - targets: ["kafka-ui:8080"]
+
+  # --- Database exporters (sidecars, one per DB service) --------------------
+  - job_name: mysqld-exporter
+    static_configs:
+      - targets: ["mysqld-exporter:9104"]
+
+  - job_name: postgres-exporter
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  - job_name: redis-exporter
+    static_configs:
+      - targets: ["redis-exporter:9121"]
+
+  - job_name: memcached-exporter
+    static_configs:
+      - targets: ["memcached-exporter:9150"]
+
+  - job_name: valkey-exporter
+    static_configs:
+      - targets: ["valkey-exporter:9122"]
+
+  # --- Your own apps ----------------------------------------------------------
   # Any container on lds-network that serves a Prometheus /metrics endpoint:
   #
   # - job_name: myapp
   #   metrics_path: /metrics          # default — omit if your path differs
   #   static_configs:
   #     - targets: ["tasks-api:3002"]
+
+    # web-office-rust: Rust web app metrics (actix + domain counters)
+  - job_name: web-office-rust
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["web-office-rust:3000"]
+
+  # web-rig-forge-rust: Rust web app metrics (actix + catalog/pricing counters)
+  - job_name: web-rig-forge-rust
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["web-rig-forge-rust:3000"]
+
+# --- Databases (need exporters — they don't expose /metrics natively) -------
+  # Uncomment + add the exporter image to docker-compose.yml (its own profile,
+  # like the monitoring stack itself) when you want DB metrics in Grafana.
+  #
+  # MySQL  → mysqld_exporter (percona/mysqld_exporter, :9104)
+  # - job_name: mysql
+  #   static_configs: [{ targets: ["mysqld-exporter:9104"] }]
+  #
+  # PostgreSQL → postgres_exporter (quay.io/prometheuscommunity/postgres-exporter, :9187)
+  # - job_name: postgres
+  #   static_configs: [{ targets: ["postgres-exporter:9187"] }]
+  #
+  # Redis / Valkey → redis_exporter (oliver006/redis_exporter, :9121)
+  # - job_name: redis
+  #   static_configs: [{ targets: ["redis-exporter:9121"] }]
+  #
+  # Memcached → memcached_exporter (prom/memcached-exporter, :9150)
+  # - job_name: memcached
+  #   static_configs: [{ targets: ["memcached-exporter:9150"] }]
+  #
+  # MongoDB → mongodb_exporter (percona/mongodb_exporter, :9216)
+  # - job_name: mongodb
+  #   static_configs: [{ targets: ["mongodb-exporter:9216"] }]
