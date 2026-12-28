@@ -3,24 +3,32 @@
 Quarkus **web app** (Java, server-rendered with Qute), live-coding via
 `mvn quarkus:dev`, routed at `http://web-template-quarkus.test` (:8080).
 
-> API counterpart: `svc-template-quarkus`.
+The Maven project is included — no external scaffold step. The API counterpart
+is `svc-template-quarkus` (JSON).
 
-## 1. Scaffold (once)
-
-Generate a Maven project from **https://code.quarkus.io** (Maven; add the
-`rest-qute` extension for server-side templates), unzip its contents into `src/`
-so `src/pom.xml` exists.
-
-## 2. Run
+## Run
 
 ```bash
-../../scripts/run/up.sh proxy
-docker compose up -d        # http://web-template-quarkus.test (live reload)
+../../scripts/run/up.sh proxy     # once
+docker compose up -d              # http://web-template-quarkus.test (live reload)
 ```
 
-## Production
+Layout:
+
+```
+pom.xml                                  Quarkus 3 / Maven
+src/main/java/com/example/quarkus/       REST resource (Qute + /health)
+src/main/resources/templates/hello.html  Qute template
+src/main/resources/application.properties
+```
+
+Edit the Java resource or the template; `quarkus:dev` reloads.
+
+## Production image
 
 ```bash
-docker compose run --rm app mvn package
-# run target/quarkus-app/quarkus-run.jar on an eclipse-temurin:21-jre image
+docker build --target prod -t my-quarkus:prod .
+docker run --rm -p 8080:8080 my-quarkus:prod
 ```
+
+The prod stage builds a fast-jar and runs it on a JRE 21 image.

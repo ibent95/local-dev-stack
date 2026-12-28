@@ -1,5 +1,5 @@
-# web-template-quarkus — single long-running service. Requires the stack proxy: ./lds.sh up proxy
-# Scaffold into ./src first (see README).
+# web-template-quarkus — single long-running service. Requires the stack proxy:
+#   ./lds.sh up proxy
 name: web-template-quarkus
 
 services:
@@ -14,7 +14,8 @@ services:
       VIRTUAL_PORT: "8080"
       TZ: ${TZ:-Asia/Jakarta}
     volumes:
-      - ./src:/app
+      - ./:/app
+      - maven-cache:/root/.m2
     expose:
       - "8080"
     networks: [lds-network]
@@ -22,3 +23,6 @@ services:
 networks:
   lds-network:
     external: true
+
+volumes:
+  maven-cache:
