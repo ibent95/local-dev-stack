@@ -82,7 +82,7 @@ uuid = { version = "1", features = ["v4"] }
 rcgen = { version = "=0.14.12", default-features = false, features = ["ring", "pem"] }
 # Generate ephemeral signing keys for the isolated OIDC provider tests.
 rand = "0.8"
-rsa = "0.9"
+rsa = "0.10"
 
 [build-dependencies]
 # SCSS -> CSS at build time, so the template needs no Node or Sass binary.
