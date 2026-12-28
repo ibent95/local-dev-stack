@@ -12,9 +12,9 @@
   </parent>
 
   <groupId>com.example</groupId>
-  <artifactId>java</artifactId>
-  <version>0.1.0</version>
-  <name>web-template-java</name>
+  <artifactId>web-template-springboot</artifactId>
+    <version>0.1.0</version>
+    <name>web-template-springboot</name>
 
   <properties>
     <java.version>21</java.version>
