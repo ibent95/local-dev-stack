@@ -15,15 +15,12 @@
 # Runs as root (lds/php's default user) — fine for compile-check artifacts on
 # Windows bind mounts.
 # =============================================================================
-ARG PHP_VERSION=8.4
+ARG PHP_VERSION=8.6
 FROM lds/php:${PHP_VERSION}
 ARG PHP_VERSION
 
 USER root
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        php${PHP_VERSION}-sqlite3 \
-    && rm -rf /var/lib/apt/lists/*
+# The 8.6 base already ships pdo_sqlite (SQLite for Laravel/NativePHP).
 
 WORKDIR /app

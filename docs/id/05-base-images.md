@@ -26,12 +26,12 @@ langkah build/runtime memang membutuhkannya.
 </tr>
 <tr>
 <td>`lds/go-dev`</td>
-<td>`golang:1.26-alpine3.24-dev`</td>
+<td>`golang:1.27-alpine3.24-dev`</td>
 <td>Go + air</td>
 </tr>
 <tr>
 <td>`lds/rust-dev`</td>
-<td>`rust:1.96-alpine3.24-dev`</td>
+<td>`rust:1.99-alpine3.23-dev`</td>
 <td>Rust + cargo-watch</td>
 </tr>
 <tr>
@@ -83,6 +83,11 @@ mengunduh & mengekstraknya, jadi tak perlu apk install.
 > **Catatan musl:** semua base bahasa memakai flavor Alpine (musl) agar satu
 > keluarga OS di seluruh stack. Konsekuensi: wheel Python dan native addon Node
 > harus punya build musl, jika tidak akan dikompilasi dari source di template.
+
+> **Catatan Rust 1.99:** DHI belum punya tag `rust:1.99-alpine3.24-dev`, jadi
+> `lds/rust-dev` tetap memakai flavor `-dev` DHI yang sama di Alpine 3.23
+> (`rust:1.99-alpine3.23-dev`). Pindahkan kembali ke 3.24 jika DHI sudah
+> menerbitkan tag tersebut.
 
 - Versi digerakkan env (`PHP_VERSION`, `GO_VERSION`, … di `.env`); tiap `FROM`
   Dockerfile membawa suffix OS/flavor per bahasa. Set `DHI_REGISTRY` di `.env`

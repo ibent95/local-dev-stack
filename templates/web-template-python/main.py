@@ -1,38 +1,38 @@
-import socket
-from http.server import BaseHTTPRequestHandler, HTTPServer
+"""Native Python web tech: the stdlib http.server (no framework).
 
-# Native Python web tech: the stdlib http.server (no framework).
-PORT = 8000
+Wiring lives in src/commands/serve.py. Commands: serve (default), migrate,
+make <kind> <name>.
+"""
 
+import os
+import sys
+from pathlib import Path
 
-def page(host: str) -> bytes:
-    return (
-        "<!doctype html>"
-        "<html lang=\"en\"><head><meta charset=\"utf-8\">"
-        "<title>web-template-python</title>"
-        "<style>body{font:16px/1.6 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem}</style>"
-        "</head><body><h1>web-template-python</h1>"
-        "<p>Hello from a Python server-rendered page (http.server).</p>"
-        f"<p>Host: <code>{host}</code></p></body></html>"
-    ).encode()
+from config import ConfigError
+from src.commands import run
 
 
-class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        if self.path == "/health":
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(b"ok")
-            return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.end_headers()
-        self.wfile.write(page(socket.gethostname()))
-
-    def log_message(self, *args):
-        pass
+def load_dotenv() -> None:
+    """Load .env into the environment without overriding existing values."""
+    path = Path(".env")
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
 
 
 if __name__ == "__main__":
-    print(f"web-template-python listening on :{PORT}")
-    HTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    load_dotenv()
+    try:
+        run(sys.argv[1:])
+    except ConfigError as error:
+        raise SystemExit(f"config: {error}")
+    except RuntimeError as error:
+        raise SystemExit(f"error: {error}")

@@ -26,12 +26,12 @@ steps require it.
 </tr>
 <tr>
 <td>`lds/go-dev`</td>
-<td>`golang:1.26-alpine3.24-dev`</td>
+<td>`golang:1.27-alpine3.24-dev`</td>
 <td>Go + air</td>
 </tr>
 <tr>
 <td>`lds/rust-dev`</td>
-<td>`rust:1.96-alpine3.24-dev`</td>
+<td>`rust:1.99-alpine3.23-dev`</td>
 <td>Rust + cargo-watch</td>
 </tr>
 <tr>
@@ -83,6 +83,10 @@ fetch and unpack it, so no apk install is needed.
 > **musl note:** all language bases are on the Alpine (musl) flavor for one OS
 > family across the stack. Trade-off: Python wheels and Node native addons must
 > have musl builds, otherwise they compile from source in downstream templates.
+
+> **Rust 1.99 note:** DHI has no `rust:1.99-alpine3.24-dev` tag yet, so
+> `lds/rust-dev` stays on the same DHI `-dev` flavor at Alpine 3.23
+> (`rust:1.99-alpine3.23-dev`). Move it back to 3.24 if DHI publishes that tag.
 
 - Versions are env-driven (`PHP_VERSION`, `GO_VERSION`, … in `.env`); each
   Dockerfile's `FROM` carries the per-language OS/flavor suffix. Set

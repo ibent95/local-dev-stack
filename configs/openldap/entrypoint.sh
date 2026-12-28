@@ -21,6 +21,17 @@ case "$BASE" in
   *) echo "FATAL: OPENLDAP_BASE_DN must start with 'dc=' (got: $BASE)" >&2; exit 1 ;;
 esac
 
+# cleanstart/openldap:2.7.2-dev omits the packaged `ldap` user/group from its
+# minimal /etc/passwd and /etc/group, even though slapd -u/-g and our chown
+# rely on them. Create them when absent; a future image that ships them is a
+# no-op. Must run on every container start, not only first-boot bootstrap.
+if ! getent group ldap >/dev/null 2>&1; then
+  addgroup -S ldap
+fi
+if ! getent passwd ldap >/dev/null 2>&1; then
+  adduser -S -D -H -G ldap -h /var/lib/openldap -s /sbin/nologin ldap
+fi
+
 if [ ! -f "$MARK" ]; then
   echo "lds-openldap: first boot — generating config + loading base entries"
 

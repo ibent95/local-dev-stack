@@ -10,22 +10,23 @@
 # NOTE: builds target Linux; Windows installers are produced on a Windows
 # host (the same source tree) where WebView2 + MSVC toolchain are present.
 # =============================================================================
-ARG RUST_VERSION=1.96
+ARG RUST_VERSION=1.99
 FROM lds/rust-dev:${RUST_VERSION}
 
 USER root
 
-# NOTE (Aug 2026): the Alpine v3.24 repos were mid-transition during this
-# development — dhi.io and dl-cdn are at different sync points, so apk's merged
-# index offers lcms2-dev-2.19-r0 (needs lcms2-plugins EXACTLY 2.19-r0) alongside
-# lcms2-plugins-2.19.1-r0, and resolution fails with "unable to select
-# packages". The `lcms2-plugins=2.19-r0` pin forces the consistent set.
-# TEMPORARY: remove the pin once the mirrors settle (preflight:
-#   docker run --rm lds/rust-dev:1.96 apk add --simulate lcms2-dev lcms2-plugins
+# NOTE (Dec 2026): on Alpine 3.23 the DHI base ships libxml2 2.13.9-r2 while the
+# merged index offers libxml2-utils 2.13.9-r6, so apk selects libxml2-dev r2 and
+# fails ("breaks: libxml2-dev-2.13.9-r2[libxml2-utils=2.13.9-r2]"). Pinning the
+# libxml2 trio to one revision forces a consistent set.
+# TEMPORARY: remove the pins once the mirrors/base settle (preflight:
+#   docker run --rm lds/rust-dev:1.99 apk add --simulate libxml2-dev libxml2-utils
 # Do NOT use --force-broken-world here: it exits 0 while silently SKIPPING the
 # unresolvable -dev packages, leaving an image that fails to compile.
 RUN apk add --no-cache \
-        'lcms2-plugins=2.19-r0' \
+        'libxml2=2.13.9-r6' \
+        'libxml2-dev=2.13.9-r6' \
+        'libxml2-utils=2.13.9-r6' \
         webkit2gtk-4.1-dev \
         gtk+3.0-dev \
         libayatana-appindicator-dev \

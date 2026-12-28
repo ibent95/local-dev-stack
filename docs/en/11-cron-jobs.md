@@ -17,7 +17,7 @@ A dedicated container that does one scheduled task. Works for **any language** �
 the job is just a command supercronic runs on a schedule.
 
 ```bash
-lds new cron-python my-job   # or cron-shell / cron-node / cron-go / cron-php
+lds new cron-python my-job   # or cron-shell / cron-node / cron-go / cron-php / cron-rust
 cd <that dir>
 lds app start                # build & run
 lds app logs                 # watch each scheduled run
@@ -71,6 +71,11 @@ Pick the role-tech; the template wires the base image + crontab command for you:
 </tr>
 <tr>
 <td>Go (compiled)</td>
+<td>multi-stage → binary on `alpine`</td>
+<td>`*/5 * * * * /app/job`</td>
+</tr>
+<tr>
+<td>Rust (compiled)</td>
 <td>multi-stage → binary on `alpine`</td>
 <td>`*/5 * * * * /app/job`</td>
 </tr>

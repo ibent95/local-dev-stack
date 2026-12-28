@@ -15,9 +15,9 @@
 #   2. DB seed  - MySQL + MariaDB + Postgres + Mongo + SQL Server + Oracle,
 #                 ONLY when there are no saved connections at all, so it never
 #                 clobbers ones you added.
-#   3. per-name seed - LLDAP + OpenLDAP + Kafka + RabbitMQ connections (one
-#                 file each), skipped per entry when a connection with that
-#                 name already exists.
+#   3. per-name seed - LLDAP + OpenLDAP + Kafka + RabbitMQ + Valkey + Cassandra
+#                 connections (one file each), skipped per entry when a
+#                 connection with that name already exists.
 #
 # Passwords below are the .env DEFAULTS (MSSQL_SA_PASSWORD / ORACLE_PASSWORD
 # etc.). If you changed DB creds, edit them in the UI afterwards — add/edit is
@@ -88,20 +88,28 @@ install_plugin() {
 install_plugin "io.dbx.ldap"
 install_plugin "io.dbx.kafka"
 
-# RabbitMQ agent driver: DBX's built-in `mq` admin console runs broker-specific
-# logic in a small downloaded agent (no Java needed, ~2 MB, cached in data/dbx).
+# Agent drivers: DBX runs some engines in a small downloaded agent (no Java
+# needed, cached in data/dbx) — the built-in `mq` admin console needs the
+# RabbitMQ agent, and `cassandra` connections need the Cassandra agent.
 # The `installed/<type>` probe answers true/false, so this is one clean check.
-if [ "$(curl -sf --max-time 15 "$URL/api/agents/installed/rabbitmq" 2>/dev/null || true)" != "true" ]; then
-  echo "DBX: installing RabbitMQ agent driver (first run downloads it)..."
-  op_id="$(date +%s)-$$"
-  if curl -sf --max-time 300 -X POST -H 'Content-Type: application/json' \
-       -d "{\"dbType\":\"rabbitmq\",\"operationId\":\"$op_id\"}" \
-       "$URL/api/agents/install" >/dev/null 2>&1; then
-    echo "DBX: RabbitMQ agent driver install started."
-  else
-    echo "DBX: RabbitMQ agent driver install FAILED — will retry on the next 'lds up dbx' (or install from dbx.test Driver Store)."
+ensure_agent() {
+  local type="$1" label="$2" op_id
+  if [ "$(curl -sf --max-time 15 "$URL/api/agents/installed/$type" 2>/dev/null || true)" = "true" ]; then
+    return 0
   fi
-fi
+  echo "DBX: installing $label agent driver (first run downloads it)..."
+  op_id="$(date +%s)-$$-$type"
+  if curl -sf --max-time 300 -X POST -H 'Content-Type: application/json' \
+       -d "{\"dbType\":\"$type\",\"operationId\":\"$op_id\"}" \
+       "$URL/api/agents/install" >/dev/null 2>&1; then
+    echo "DBX: $label agent driver install started."
+  else
+    echo "DBX: $label agent driver install FAILED — will retry on the next 'lds up dbx' (or install from dbx.test Driver Store)."
+  fi
+}
+
+ensure_agent "rabbitmq" "RabbitMQ"
+ensure_agent "cassandra" "Cassandra"
 
 # --- Stage 2: DB connections, only when the list is empty -------------------
 list="$(curl -sf --max-time 15 "$URL/api/connection/list" 2>/dev/null | tr -d '\r' || true)"
@@ -151,4 +159,5 @@ seed_conn "OpenLDAP (LDS)" "configs/dbx/connections.ldap-openldap.seed.json" || 
 seed_conn "Kafka (LDS)" "configs/dbx/connections.kafka.seed.json" || seed_failed=1
 seed_conn "RabbitMQ (LDS)" "configs/dbx/connections.rabbitmq.seed.json" || seed_failed=1
 seed_conn "Valkey (LDS)" "configs/dbx/connections.valkey.seed.json" || seed_failed=1
+seed_conn "Cassandra (LDS)" "configs/dbx/connections.cassandra.seed.json" || seed_failed=1
 [ "$seed_failed" = "0" ] || exit 1

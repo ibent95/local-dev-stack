@@ -1,6 +1,9 @@
 
 # Local env at root level — never commit secrets
 /.env
+**/.env
+**/.env.local
+**/.env.*.local
 
 # Project folders (mount point for your code) — keep only the sample
 /www/*
@@ -43,3 +46,6 @@ configs/*/api/package-lock.json
 # project id)
 /.freebuff/*
 !/.freebuff/settings.json
+
+__pycache__/
+*.pyc

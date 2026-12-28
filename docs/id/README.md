@@ -20,5 +20,14 @@ Baca berurutan:
 16. [Berkontribusi](16-contributing.md)
 17. [Keamanan](17-security.md)
 18. [Kredit & perangkat lunak pihak ketiga](18-credits.md)
+19. [Memakai service LDS dari project Anda](19-using-services.md)
+
+**Layanan** — setiap profile punya halaman sendiri, dikelompokkan per area
+(Web & proxy, Database, Messaging & realtime, UI admin, Tool data & project,
+Kualitas & keamanan, Identitas & rahasia, Observability & pencarian, Aplikasi &
+utilitas). Daftar yang sama menjadi menu **Layanan** di
+`http://localhost/docs.php`; mulai dari
+[19 · Memakai service LDS dari project](19-using-services.md) untuk melihat cara
+sebuah project memakainya.
 
 > English: lihat `../en/`.

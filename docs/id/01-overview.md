@@ -10,7 +10,8 @@ tiap proyek hostname `<nama>.test`, dan pustaka **template** men-scaffold proyek
 baru untuk berbagai bahasa dan framework.
 
 - Profile: `proxy`, `php`, `mysql`, `mariadb`, `mssql`, `oracle`, `postgres`,
-  `mongo`, `redis`, `valkey`, `memcached`, `rabbitmq`, `kafka`, `phpcacheadmin`,
+  `mongo`, `redis`, `valkey`, `memcached`, `cassandra`, `rabbitmq`, `kafka`,
+  `phpcacheadmin`,
   `dbx`,
   `drawdb`, `hop`, `superset`, `metabase`, `hoppscotch`, `plane`, `duckdb`, `trino`, `semgrep`, `zap`, `trivy`,
   `sonarqube`,

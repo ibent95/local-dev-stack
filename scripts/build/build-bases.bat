@@ -14,9 +14,9 @@ if exist ".env" (
 )
 
 if "%DHI_REGISTRY%"==""   set "DHI_REGISTRY=dhi.io"
-if "%PHP_VERSION%"==""    set "PHP_VERSION=8.4"
-if "%GO_VERSION%"==""     set "GO_VERSION=1.26"
-if "%RUST_VERSION%"==""   set "RUST_VERSION=1.96"
+if "%PHP_VERSION%"==""    set "PHP_VERSION=8.6"
+if "%GO_VERSION%"==""     set "GO_VERSION=1.27"
+if "%RUST_VERSION%"==""   set "RUST_VERSION=1.99"
 if "%NODE_VERSION%"==""   set "NODE_VERSION=26.3"
 if "%PYTHON_VERSION%"=="" set "PYTHON_VERSION=3.14"
 if "%JAVA_VERSION%"==""   set "JAVA_VERSION=25"

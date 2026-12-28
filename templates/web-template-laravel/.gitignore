@@ -12,6 +12,7 @@
 /.phpunit.cache
 /.vscode
 /.zed
+!/.zed/settings.json
 /auth.json
 /node_modules
 /public/build
@@ -25,3 +26,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# runtime
+*.pid
+/supervisord.pid

@@ -46,7 +46,16 @@ case "$sub" in
     echo "==> building + starting project in: $dir"
     ( cd "$dir" && docker compose up --build -d "$@" && docker compose ps )
     host="$(cd "$dir" && docker compose config 2>/dev/null | grep -oE 'VIRTUAL_HOST:[^,]*' | head -1 | awk '{print $2}')"
-    [ -n "$host" ] && echo "==> open: http://$host"
+    if [ -n "$host" ]; then
+      echo "==> open: http://$host"
+      # nginx-proxy routes the VIRTUAL_HOST, but the name must also resolve on
+      # this machine (dnsmasq on 127.0.0.1, or an entry from 'lds hosts-sync').
+      if ! curl -sf -o /dev/null --noproxy '*' --max-time 3 "http://$host/" 2>/dev/null; then
+        echo "    WARNING: $host does not resolve/respond from this host."
+        echo "      Run 'lds hosts-sync' (elevated) to add it to the hosts file,"
+        echo "      or point your DNS server at 127.0.0.1."
+      fi
+    fi
     ;;
   stop)
     echo "==> stopping project in: $dir"

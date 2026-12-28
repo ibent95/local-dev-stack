@@ -1,0 +1,3 @@
+/// Add business rules here. See `example_service`, or use `make module`
+/// to generate a service already connected to its repository and model.
+pub struct {{NamePascal}}Service;

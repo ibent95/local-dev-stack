@@ -1,0 +1,123 @@
+{
+  "id": null,
+  "uid": "lds-mysql",
+  "title": "LDS · MySQL",
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": ["5s", "10s", "30s", "1m", "5m"],
+    "time_options": ["5m", "15m", "1h", "6h", "12h", "24h"]
+  },
+  "templating": {"list": []},
+  "panels": [
+    {
+      "type": "row",
+      "title": "MySQL (lds-mysql)",
+      "collapse": false,
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Status",
+          "gridPos": {"x": 0, "y": 0, "w": 4, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {
+              "expr": "up{container_name=\"lds-mysql\"}",
+              "legendFormat": "__auto",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""},
+            "orientation": "horizontal",
+            "textMode": "value",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                {"type": "value", "options": {"match": "1", "result": "UP"}},
+                {"type": "value", "options": {"match": "0", "result": "DOWN"}}
+              ],
+              "thresholds": {"mode": "absolute", "steps": [
+                {"color": "red", "value": null},
+                {"color": "green", "value": 1}
+              ]},
+              "unit": "none",
+              "decimals": 0
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Memory usage",
+          "gridPos": {"x": 4, "y": 0, "w": 10, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {
+              "expr": "container_memory_working_set_bytes{container_name=\"lds-mysql\"}",
+              "legendFormat": "memory",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {"unit": "bytes", "decimals": 2},
+            "overrides": []
+          },
+          "options": {"tooltip": {"mode": "multi"}, "showPoints": "auto"}
+        },
+        {
+          "type": "timeseries",
+          "title": "CPU usage",
+          "gridPos": {"x": 14, "y": 0, "w": 10, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {
+              "expr": "rate(container_cpu_usage_seconds_total{container_name=\"lds-mysql\"}[5m])",
+              "legendFormat": "cores",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {"unit": "none", "decimals": 3},
+            "overrides": []
+          },
+          "options": {"tooltip": {"mode": "multi"}, "showPoints": "auto"}
+        },
+        {
+          "type": "logs",
+          "title": "Logs",
+          "gridPos": {"x": 0, "y": 4, "w": 24, "h": 8},
+          "datasource": {"type": "loki", "uid": "loki"},
+          "targets": [
+            {
+              "expr": "{container=\"lds-mysql\"}",
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "showLabels": true,
+            "wrap": true,
+            "detailViewEnabled": true,
+            "prettifyLogMessage": true,
+            "enableLogDetails": true,
+            "showCommonLabels": false,
+            "showHistogram": true,
+            "limit": 1000
+          }
+        }
+      ]
+    }
+  ]
+}

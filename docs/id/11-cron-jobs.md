@@ -17,7 +17,7 @@ Kontainer khusus untuk satu tugas terjadwal. Cocok untuk **bahasa apa pun** —
 job hanyalah perintah yang dijalankan supercronic sesuai jadwal.
 
 ```bash
-lds new cron-python my-job   # atau cron-shell / cron-node / cron-go / cron-php
+lds new cron-python my-job   # atau cron-shell / cron-node / cron-go / cron-php / cron-rust
 cd <folder tsb>
 lds app start                # build & jalankan
 lds app logs                 # pantau tiap eksekusi
@@ -71,6 +71,11 @@ Pilih role-tech; template menyiapkan base image + perintah crontab untukmu:
 </tr>
 <tr>
 <td>Go (compiled)</td>
+<td>multi-stage → binary di `alpine`</td>
+<td>`*/5 * * * * /app/job`</td>
+</tr>
+<tr>
+<td>Rust (compiled)</td>
 <td>multi-stage → binary di `alpine`</td>
 <td>`*/5 * * * * /app/job`</td>
 </tr>

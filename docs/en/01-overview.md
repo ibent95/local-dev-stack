@@ -10,8 +10,8 @@ project a `<name>.test` hostname, and a library of **templates** scaffolds new
 projects across many languages and frameworks.
 
 - Services are gated by profiles: `proxy`, `php`, `mysql`, `mariadb`, `mssql`,
-  `oracle`, `postgres`, `mongo`, `redis`, `valkey`, `memcached`, `rabbitmq`,
-  `kafka`,
+  `oracle`, `postgres`, `mongo`, `redis`, `valkey`, `memcached`, `cassandra`,
+  `rabbitmq`, `kafka`,
   `phpcacheadmin`, `dbx`, `drawdb`, `hop`, `superset`, `metabase`, `hoppscotch`, `plane`, `duckdb`, `trino`,
   `semgrep`, `zap`, `trivy`, `sonarqube`, `crg`, `vaultwarden`, `mail`, `penpot`, `instatic`,
   `analytics`, `tasks`, `wiki`, `openwa`, `rustfs`, `headlessx`, `playwright`,
