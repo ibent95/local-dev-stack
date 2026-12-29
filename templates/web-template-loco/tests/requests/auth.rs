@@ -2,11 +2,11 @@ use insta::{assert_debug_snapshot, with_settings};
 use loco_rs::testing::prelude::*;
 use web_template_loco::{app::App, models::users};
 use serial_test::serial;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::prepare_data;
 
 const TEST_VALID_PASSWORD: &str = "12341234";
-const TEST_INVALID_PASSWORD: &str = "invalid-password";
 
 // TODO: see how to dedup / extract this to app-local test utils
 // not to framework, because that would require a runtime dep on insta
@@ -72,7 +72,12 @@ async fn can_login_with_verify_valid_password() {
 #[tokio::test]
 #[serial]
 async fn can_login_with_verify_invalid_password() {
-    can_login_with_verify("login_with_invalid_password", TEST_INVALID_PASSWORD).await;
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after UNIX_EPOCH")
+        .as_nanos();
+    let invalid_password = format!("invalid-password-{nonce}");
+    can_login_with_verify("login_with_invalid_password", &invalid_password).await;
 }
 
 async fn can_login_with_verify(test_name: &str, password: &str) {
