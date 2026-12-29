@@ -5,6 +5,10 @@ use serial_test::serial;
 
 use super::prepare_data;
 
+fn random_password() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
 // TODO: see how to dedup / extract this to app-local test utils
 // not to framework, because that would require a runtime dep on insta
 macro_rules! configure_insta {
@@ -26,7 +30,7 @@ async fn can_register() {
         let payload = serde_json::json!({
             "name": "loco",
             "email": email,
-            "password": "12341234"
+            "password": random_password()
         });
 
         let response = request.post("/api/auth/register").json(&payload).await;
@@ -63,24 +67,30 @@ async fn can_register() {
 #[tokio::test]
 #[serial]
 async fn can_login_with_verify_valid_password() {
-    can_login_with_verify("login_with_valid_password", "12341234").await;
+    can_login_with_verify("login_with_valid_password", false).await;
 }
 
 #[tokio::test]
 #[serial]
 async fn can_login_with_verify_invalid_password() {
-    can_login_with_verify("login_with_invalid_password", "invalid-password").await;
+    can_login_with_verify("login_with_invalid_password", true).await;
 }
 
-async fn can_login_with_verify(test_name: &str, password: &str) {
+async fn can_login_with_verify(test_name: &str, invalid_password: bool) {
     configure_insta!();
 
     request::<App, _, _>(|request, ctx| async move {
         let email = "test@loco.com";
+        let valid_password = random_password();
+        let password = if invalid_password {
+            random_password()
+        } else {
+            valid_password.clone()
+        };
         let register_payload = serde_json::json!({
             "name": "loco",
             "email": email,
-            "password": "12341234"
+            "password": valid_password
         });
 
         //Creating a new user
@@ -136,7 +146,7 @@ async fn login_with_un_existing_email() {
             .post("/api/auth/login")
             .json(&serde_json::json!({
                 "email": "un_existing@loco.rs",
-                "password":  "1234"
+                "password": random_password()
             }))
             .await;
 
@@ -153,7 +163,7 @@ async fn can_login_without_verify() {
 
     request::<App, _, _>(|request, _ctx| async move {
         let email = "test@loco.com";
-        let password = "12341234";
+        let password = random_password();
         let register_payload = serde_json::json!({
             "name": "loco",
             "email": email,
@@ -235,7 +245,7 @@ async fn can_reset_password() {
             "Expected reset_sent_at to be set, but it was None. User: {user:?}"
         );
 
-        let new_password = "new-password";
+        let new_password = random_password();
         let reset_payload = serde_json::json!({
             "token": user.reset_token,
             "password": new_password,
@@ -392,7 +402,7 @@ async fn can_resend_verification_email() {
         let payload = serde_json::json!({
             "name": "loco",
             "email": email,
-            "password": "12341234"
+            "password": random_password()
         });
 
         let response = request.post("/api/auth/register").json(&payload).await;
@@ -442,7 +452,7 @@ async fn cannot_resend_email_if_already_verified() {
         let payload = serde_json::json!({
             "name": "verified",
             "email": email,
-            "password": "12341234"
+            "password": random_password()
         });
 
         request.post("/api/auth/register").json(&payload).await;

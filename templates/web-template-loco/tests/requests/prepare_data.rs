@@ -3,7 +3,6 @@ use loco_rs::{app::AppContext, TestServer};
 use web_template_loco::{models::users, views::auth::LoginResponse};
 
 const USER_EMAIL: &str = "test@loco.com";
-const USER_PASSWORD: &str = "1234";
 
 pub struct LoggedInUser {
     pub user: users::Model,
@@ -11,10 +10,11 @@ pub struct LoggedInUser {
 }
 
 pub async fn init_user_login(request: &TestServer, ctx: &AppContext) -> LoggedInUser {
+    let password = uuid::Uuid::new_v4().to_string();
     let register_payload = serde_json::json!({
         "name": "loco",
         "email": USER_EMAIL,
-        "password": USER_PASSWORD
+        "password": &password
     });
 
     //Creating a new user
@@ -36,7 +36,7 @@ pub async fn init_user_login(request: &TestServer, ctx: &AppContext) -> LoggedIn
         .post("/api/auth/login")
         .json(&serde_json::json!({
             "email": USER_EMAIL,
-            "password": USER_PASSWORD
+            "password": &password
         }))
         .await;
 
