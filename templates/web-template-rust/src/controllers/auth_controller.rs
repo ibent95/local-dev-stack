@@ -14,7 +14,7 @@ pub async fn login(state: web::Data<AppState>) -> Result<HttpResponse, AppError>
         .insert_header((header::LOCATION, login.url.as_str()))
         .insert_header((header::CACHE_CONTROL, "no-store"))
         .insert_header((header::REFERRER_POLICY, "no-referrer"))
-        .cookie(login.cookie)
+        .cookie_0_18(login.cookie)
         .finish())
 }
 
@@ -44,8 +44,8 @@ async fn finish_login(request: &HttpRequest, state: &AppState) -> Result<HttpRes
     }
     let code = query.code.as_deref().ok_or(KeycloakError::InvalidFlow)?;
     let csrf = query.state.as_deref().ok_or(KeycloakError::InvalidFlow)?;
-    let flow = request.cookie(KeycloakService::flow_cookie_name());
-    let previous = request.cookie(KeycloakService::session_cookie_name());
+    let flow = request.cookie_0_18(KeycloakService::flow_cookie_name());
+    let previous = request.cookie_0_18(KeycloakService::session_cookie_name());
     let session = keycloak.complete(
         &state.cache,
         flow.as_ref().map(|cookie| cookie.value()),
@@ -55,15 +55,15 @@ async fn finish_login(request: &HttpRequest, state: &AppState) -> Result<HttpRes
     ).await?;
     Ok(HttpResponse::SeeOther()
         .insert_header((header::LOCATION, "/"))
-        .cookie(session)
-        .cookie(keycloak.clear_flow_cookie())
+        .cookie_0_18(session)
+        .cookie_0_18(keycloak.clear_flow_cookie())
         .finish())
 }
 
 #[get("/auth/me")]
 pub async fn profile(request: HttpRequest, state: web::Data<AppState>) -> Result<HttpResponse, AppError> {
     let keycloak = state.keycloak.as_ref().ok_or_else(|| AppError::NotFound("auth is disabled".into()))?;
-    let cookie = request.cookie(KeycloakService::session_cookie_name());
+    let cookie = request.cookie_0_18(KeycloakService::session_cookie_name());
     let session = keycloak.session(&state.cache, cookie.as_ref().map(|value| value.value())).await?;
     match session {
         Some(session) => Ok(HttpResponse::Ok()
@@ -82,7 +82,7 @@ pub async fn logout(
     form: web::Form<LogoutRequest>,
 ) -> Result<HttpResponse, AppError> {
     let keycloak = state.keycloak.as_ref().ok_or_else(|| AppError::NotFound("auth is disabled".into()))?;
-    let Some(cookie) = request.cookie(KeycloakService::session_cookie_name()) else {
+    let Some(cookie) = request.cookie_0_18(KeycloakService::session_cookie_name()) else {
         return Ok(HttpResponse::Unauthorized().insert_header((header::CACHE_CONTROL, "no-store")).finish());
     };
     let Some(url) = keycloak.logout(&state.cache, cookie.value(), &form.token).await? else {
@@ -92,6 +92,6 @@ pub async fn logout(
         .insert_header((header::LOCATION, url.as_str()))
         .insert_header((header::CACHE_CONTROL, "no-store"))
         .insert_header((header::REFERRER_POLICY, "no-referrer"))
-        .cookie(keycloak.clear_session_cookie())
+        .cookie_0_18(keycloak.clear_session_cookie())
         .finish())
 }

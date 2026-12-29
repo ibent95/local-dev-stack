@@ -20,7 +20,7 @@ pub async fn optional_session(
     let Some(keycloak) = state.keycloak.as_deref() else {
         return Ok(None);
     };
-    let cookie = request.cookie(KeycloakService::session_cookie_name());
+    let cookie = request.cookie_0_18(KeycloakService::session_cookie_name());
     keycloak
         .session(&state.cache, cookie.as_ref().map(|cookie| cookie.value()))
         .await

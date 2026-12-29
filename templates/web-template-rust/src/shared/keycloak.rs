@@ -1,6 +1,6 @@
 use std::{fmt, io, time::{Duration, SystemTime, UNIX_EPOCH}};
 
-use actix_web::cookie::{time, Cookie, SameSite};
+use actix_web::cookie_0_18::{time, Cookie, SameSite};
 use openidconnect::{
     core::{CoreAuthenticationFlow, CoreClient, CoreJwsSigningAlgorithm, CoreProviderMetadata},
     AuthorizationCode, ClientId, ClientSecret, CsrfToken, EndpointMaybeSet, EndpointNotSet,
@@ -295,7 +295,7 @@ impl KeycloakService {
     }
 
     fn cookie(&self, name: &'static str, value: String, path: &'static str, ttl: Duration) -> Cookie<'static> {
-        Cookie::build(name, value)
+        Cookie::build((name, value))
             .path(path)
             .http_only(true)
             .secure(self.config.redirect_uri.scheme() == "https")
@@ -421,7 +421,6 @@ mod tests {
         Audience, EndUserUsername, JsonWebKeyId, PrivateSigningKey, StandardClaims,
         SubjectIdentifier,
     };
-    use rand::rngs::OsRng;
     use rsa::{pkcs1::EncodeRsaPrivateKey, pkcs8::LineEnding, RsaPrivateKey};
     use sea_orm::Database;
 
@@ -546,7 +545,8 @@ mod tests {
     }
 
     async fn mock_provider() -> (Arc<MockProvider>, Arc<KeycloakService>, actix_web::dev::ServerHandle) {
-        let private = RsaPrivateKey::new(&mut OsRng, 2048).unwrap();
+        let mut rng = rand::thread_rng();
+        let private = RsaPrivateKey::new(&mut rng, 2048).unwrap();
         let pem = private.to_pkcs1_pem(LineEnding::LF).unwrap();
         let signing_key = CoreRsaPrivateSigningKey::from_pem(
             pem.as_str(), Some(JsonWebKeyId::new("synthetic-key".into())),
@@ -641,53 +641,53 @@ mod tests {
         assert_eq!(response.status(), StatusCode::FOUND);
         let location = response.headers().get(header::LOCATION).unwrap().to_str().unwrap();
         let state = expect_login(&mock, location, Fault::None);
-        let flow = response.response().cookies().find(|cookie| cookie.name() == FLOW_COOKIE).unwrap().into_owned();
+        let flow = response.response().cookies_0_18().find(|cookie| cookie.name() == FLOW_COOKIE).unwrap().into_owned();
         assert_eq!(flow.http_only(), Some(true));
         assert_eq!(flow.same_site(), Some(SameSite::Lax));
         assert_eq!(flow.path(), Some("/auth/callback"));
 
         let wrong = test::TestRequest::get().uri("/auth/callback?code=test-code&state=wrong")
-            .cookie(flow.clone()).to_request();
+            .cookie_0_18(flow.clone()).to_request();
         let response = test::call_service(&app, wrong).await;
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
         assert_eq!(response.headers().get(header::CACHE_CONTROL).unwrap(), "no-store");
         assert_eq!(response.headers().get(header::REFERRER_POLICY).unwrap(), "no-referrer");
         let malformed = test::TestRequest::get().uri("/auth/callback?state=one&state=two")
-            .cookie(flow.clone()).to_request();
+            .cookie_0_18(flow.clone()).to_request();
         let response = test::call_service(&app, malformed).await;
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
         assert_eq!(response.headers().get(header::CACHE_CONTROL).unwrap(), "no-store");
         assert_eq!(response.headers().get(header::REFERRER_POLICY).unwrap(), "no-referrer");
         let wrong_issuer = format!("/auth/callback?code=test-code&state={state}&iss=https%3A%2F%2Fother.test");
         let response = test::call_service(
-            &app, test::TestRequest::get().uri(&wrong_issuer).cookie(flow.clone()).to_request(),
+            &app, test::TestRequest::get().uri(&wrong_issuer).cookie_0_18(flow.clone()).to_request(),
         ).await;
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
         let uri = format!("/auth/callback?code=test-code&state={state}");
-        let response = test::call_service(&app, test::TestRequest::get().uri(&uri).cookie(flow.clone()).to_request()).await;
+        let response = test::call_service(&app, test::TestRequest::get().uri(&uri).cookie_0_18(flow.clone()).to_request()).await;
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
-        let session = response.response().cookies().find(|cookie| cookie.name() == SESSION_COOKIE).unwrap().into_owned();
+        let session = response.response().cookies_0_18().find(|cookie| cookie.name() == SESSION_COOKIE).unwrap().into_owned();
         assert_eq!(session.http_only(), Some(true));
         assert_eq!(session.same_site(), Some(SameSite::Lax));
         assert_eq!(session.path(), Some("/"));
         assert_eq!(
-            test::call_service(&app, test::TestRequest::get().uri(&uri).cookie(flow).to_request()).await.status(),
+            test::call_service(&app, test::TestRequest::get().uri(&uri).cookie_0_18(flow).to_request()).await.status(),
             StatusCode::BAD_REQUEST,
         );
-        let response = test::call_service(&app, test::TestRequest::get().uri("/auth/me").cookie(session.clone()).to_request()).await;
+        let response = test::call_service(&app, test::TestRequest::get().uri("/auth/me").cookie_0_18(session.clone()).to_request()).await;
         assert_eq!(response.status(), StatusCode::OK);
         let body: serde_json::Value = test::read_body_json(response).await;
         assert_eq!(body, serde_json::json!({"subject": "user-123", "name": "<Ada>"}));
-        let response = test::call_service(&app, test::TestRequest::get().uri("/").cookie(session.clone()).to_request()).await;
+        let response = test::call_service(&app, test::TestRequest::get().uri("/").cookie_0_18(session.clone()).to_request()).await;
         assert_eq!(response.headers().get(header::CACHE_CONTROL).unwrap(), "no-store");
         let body = test::read_body(response).await;
         assert!(std::str::from_utf8(&body).unwrap().contains("&#60;Ada&#62;"));
 
-        let wrong = test::TestRequest::post().uri("/auth/logout").cookie(session.clone())
+        let wrong = test::TestRequest::post().uri("/auth/logout").cookie_0_18(session.clone())
             .set_form([("token", "wrong")]).to_request();
         assert_eq!(test::call_service(&app, wrong).await.status(), StatusCode::FORBIDDEN);
         let stored = keycloak.session(&cache, Some(session.value())).await.unwrap().unwrap();
-        let logout = test::TestRequest::post().uri("/auth/logout").cookie(session.clone())
+        let logout = test::TestRequest::post().uri("/auth/logout").cookie_0_18(session.clone())
             .set_form([("token", stored.logout_token)]).to_request();
         let response = test::call_service(&app, logout).await;
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
@@ -696,7 +696,7 @@ mod tests {
         let params: HashMap<_, _> = logout_url.query_pairs().into_owned().collect();
         assert_eq!(params["client_id"], "test-web");
         assert_eq!(params["post_logout_redirect_uri"], "http://app.test/");
-        let response = test::call_service(&app, test::TestRequest::get().uri("/auth/me").cookie(session).to_request()).await;
+        let response = test::call_service(&app, test::TestRequest::get().uri("/auth/me").cookie_0_18(session).to_request()).await;
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 
         let confidential = KeycloakService::new(KeycloakConfig {
@@ -730,11 +730,11 @@ mod tests {
             let response = test::call_service(&app, test::TestRequest::get().uri("/auth/login").to_request()).await;
             let location = response.headers().get(header::LOCATION).unwrap().to_str().unwrap();
             let state = expect_login(&mock, location, fault);
-            let flow = response.response().cookies().find(|cookie| cookie.name() == FLOW_COOKIE).unwrap().into_owned();
+            let flow = response.response().cookies_0_18().find(|cookie| cookie.name() == FLOW_COOKIE).unwrap().into_owned();
             let uri = format!("/auth/callback?code=test-code&state={state}");
-            let response = test::call_service(&app, test::TestRequest::get().uri(&uri).cookie(flow).to_request()).await;
+            let response = test::call_service(&app, test::TestRequest::get().uri(&uri).cookie_0_18(flow).to_request()).await;
             assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-            assert!(response.response().cookies().all(|cookie| cookie.name() != SESSION_COOKIE));
+            assert!(response.response().cookies_0_18().all(|cookie| cookie.name() != SESSION_COOKIE));
         }
         server.stop(false).await;
     }

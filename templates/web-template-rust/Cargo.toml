@@ -16,7 +16,17 @@ path = "src/lib.rs"
 [dependencies]
 # HTTP framework + static files.
 actix-files = "0.7"
-actix-web = "4"
+actix-web = { version = "4", default-features = false, features = [
+    "macros",
+    "compress-brotli",
+    "compress-gzip",
+    "compress-zstd",
+    "cookies-0_18",
+    "http2",
+    "unicode",
+    "compat",
+    "ws",
+] }
 # Compile-time Jinja-like templates (auto-escaped HTML, no runtime parsing).
 askama = "0.16"
 # CLI (`serve`, `watch`, `make controller reports`, ...).
@@ -81,7 +91,7 @@ uuid = { version = "1", features = ["v4"] }
 # Generate an untrusted certificate for LDAP TLS verification tests.
 rcgen = { version = "=0.14.12", default-features = false, features = ["ring", "pem"] }
 # Generate ephemeral signing keys for the isolated OIDC provider tests.
-rand = "0.8"
+rand = "0.10"
 rsa = "0.10"
 
 [build-dependencies]
