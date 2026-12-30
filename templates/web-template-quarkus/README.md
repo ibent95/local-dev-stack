@@ -18,7 +18,8 @@ Layout:
 ```
 pom.xml                                  Quarkus 3 / Maven
 src/main/java/com/example/quarkus/       REST resource (Qute + /health)
-src/main/resources/templates/hello.html  Qute template
+src/main/resources/templates/index.html  Qute template
+src/main/resources/META-INF/resources/   static assets served from /static
 src/main/resources/application.properties
 ```
 
@@ -31,4 +32,4 @@ docker build --target prod -t my-quarkus:prod .
 docker run --rm -p 8080:8080 my-quarkus:prod
 ```
 
-The prod stage builds a fast-jar and runs it on a JRE 21 image.
+The prod stage builds a fast-jar and runs it on a JRE 21 image.

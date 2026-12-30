@@ -11,8 +11,8 @@ And split **native vs framework**:
   `python` (http.server), `java` (Servlet), `php` (plain front controller on
   php-fpm, `web-template-php`); `rust` uses Actix Web 4 for the web template
   and axum for the API template (no stdlib HTTP).
-- **Frameworks** (separate templates): `springboot`, `micronaut`, `quarkus`, `buffalo`, `beego`, `goravel`, `laravelgo`, `laravelrust`, `express`, `flask`,
-  `fastapi`, `django`, `laravel`, `webman`, `angular`, `react` (+ more as added).
+- **Frameworks** (separate templates): `springboot`, `micronaut`, `quarkus`, `vaadin`, `buffalo`, `beego`, `goravel`, `laravelgo`, `laravelrust`, `express`, `flask`,
+  `fastapi`, `django`, `laravel`, `symfony`, `slim`, `webman`, `cakephp`, `codeigniter`, `angular`, `react` (+ more as added).
 
 **Web baseline:** `web-template-rust` is the reference for the shared web UI
 pattern — a controller-rendered page, SCSS compiled to CSS at build time, one

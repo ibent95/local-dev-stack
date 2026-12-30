@@ -1,4 +1,5 @@
-# FastAPI. Requires the stack proxy: ./lds.sh up proxy (or ../../scripts/run/up.sh proxy)
+# web-template-fastapi - single long-running service.
+# Requires the stack proxy: ./lds.sh up proxy (or ../../scripts/run/up.sh proxy)
 name: web-template-fastapi
 
 services:

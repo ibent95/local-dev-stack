@@ -1,24 +1,95 @@
 import socket
+from urllib.parse import quote
 
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Query, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
-# FastAPI framework (Python). Web variant — server-rendered HTML.
-app = FastAPI()
+# FastAPI framework (Python). Web variant - server-rendered HTML via Jinja2.
+app = FastAPI(title="web-template-fastapi")
+templates = Jinja2Templates(directory="templates")
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+MAX_NAME_LENGTH = 60
 
 
-@app.get("/health")
-def health():
+def validate_name(raw_name: str | None) -> str:
+    name = (raw_name or "").strip()
+    if not name:
+        raise ValueError("Please enter a name.")
+    if len(name) > MAX_NAME_LENGTH:
+        raise ValueError("Please use 60 characters or fewer.")
+    return name
+
+
+def render_page(
+    request: Request,
+    name: str = "",
+    error: str | None = None,
+    status_code: int = 200,
+):
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={
+            "hostname": socket.gethostname(),
+            "name": name,
+            "display_name": name or "world",
+            "error": error,
+        },
+        status_code=status_code,
+    )
+
+
+@app.get("/health", response_class=PlainTextResponse)
+def health() -> str:
     return "ok"
 
 
 @app.get("/", response_class=HTMLResponse)
-def root():
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>web-template-fastapi</title>
-<style>body{{font:16px/1.6 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem}}</style>
-</head><body>
-  <h1>web-template-fastapi</h1>
-  <p>Hello from a FastAPI server-rendered page.</p>
-  <p>Host: <code>{socket.gethostname()}</code></p>
-</body></html>"""
+def index(request: Request, name: list[str] | None = Query(default=None)):
+    raw_name = None
+    if name:
+        if len(name) > 1:
+            return render_page(
+                request, error="Please provide a single name.", status_code=400
+            )
+        raw_name = name[0]
+
+    display_name = ""
+    error = None
+    if raw_name is not None and raw_name.strip():
+        try:
+            display_name = validate_name(raw_name)
+        except ValueError as exc:
+            error = str(exc)
+
+    return render_page(
+        request,
+        name=display_name,
+        error=error,
+        status_code=400 if error else 200,
+    )
+
+
+# Minimal form handler: validate the input, then redirect back to `GET /`
+# with the name in the query string (Post/Redirect/Get).
+@app.post("/greet")
+async def greet(request: Request):
+    form = await request.form()
+    values = form.getlist("name")
+    if len(values) > 1:
+        return render_page(
+            request, error="Please provide a single name.", status_code=400
+        )
+
+    try:
+        name = validate_name(values[0] if values else None)
+    except ValueError as exc:
+        return render_page(request, error=str(exc), status_code=400)
+
+    return RedirectResponse(
+        url=f"/?name={quote(name, safe='')}",
+        status_code=303,
+    )

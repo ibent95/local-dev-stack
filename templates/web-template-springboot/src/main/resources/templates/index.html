@@ -2,12 +2,128 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="utf-8">
-  <title>web-template-springboot</title>
-  <style>body{font:16px/1.6 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>web-template-springboot &middot; web starter</title>
+  <meta name="description" content="A minimal Spring Boot starter: controller, Thymeleaf template, external stylesheet and vanilla JavaScript.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script>
+    // Apply a saved theme before first paint so there is no flash.
+    try {
+      const theme = localStorage.getItem("theme");
+      if (theme === "light" || theme === "dark") {
+        document.documentElement.dataset.theme = theme;
+      }
+    } catch (_) {}
+  </script>
 </head>
 <body>
-  <h1>web-template-springboot</h1>
-  <p>Hello from a Java + Spring Boot + Thymeleaf server-rendered page.</p>
-  <p>Host: <code th:text="${host}">hostname</code></p>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">SB</span>
+        <span class="brand-name">web-template-springboot</span>
+      </a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
+        <span class="theme-toggle__icon" data-theme-icon aria-hidden="true">&#9680;</span>
+        <span class="theme-toggle__label" data-theme-label>Theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">Spring Boot &middot; Thymeleaf &middot; Java</p>
+      <h1 id="hero-title">
+        Hello, <span class="accent" th:text="${displayName}">world</span>.
+      </h1>
+      <p class="lede">
+        A deliberately small Spring Boot web starter: one controller renders this
+        page through Thymeleaf, static files come from <code>/static</code>, and
+        a little vanilla JavaScript adds the polish.
+      </p>
+      <div class="hero-actions">
+        <a class="button" href="#controller">Try the controller</a>
+        <a class="button button--ghost" href="/health">Health check</a>
+      </div>
+    </section>
+
+    <section id="controller" class="panel" aria-labelledby="controller-title">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Backend</p>
+          <h2 id="controller-title">A controller round trip</h2>
+        </div>
+        <code class="pill">POST /greet</code>
+      </div>
+      <p class="panel-copy">
+        Submit a name. Spring MVC validates it, and the controller redirects
+        back to this page with the query string (Post/Redirect/Get), so a refresh
+        is safe. Nothing is stored.
+      </p>
+
+      <form class="greet-form" method="post" action="/greet">
+        <div class="field">
+          <label for="name">
+            Your name
+            <span class="hint" data-name-hint>max 60</span>
+          </label>
+          <div class="field-row">
+            <input id="name" name="name" type="text" th:value="${name}"
+                   maxlength="60" autocomplete="name"
+                   placeholder="Ada Lovelace" required>
+            <button class="button" type="submit">Say hello</button>
+          </div>
+        </div>
+      </form>
+
+      <p class="result" role="status" th:if="${!name.isEmpty()}">
+        The controller received <strong th:text="${name}">Ada</strong> and redirected back
+        here with the query string, so a refresh repeats it safely.
+      </p>
+      <p class="result result--error" role="alert" th:if="${error != null}" th:text="${error}">
+        Please enter a name.
+      </p>
+    </section>
+
+    <section class="grid" aria-label="What this baseline demonstrates">
+      <article class="card">
+        <span class="card-icon" aria-hidden="true">{ }</span>
+        <h2>Controller</h2>
+        <p>
+          <code>HomeController</code> maps <code>/</code>, <code>POST /greet</code>
+          and <code>/health</code>; Thymeleaf renders
+          <code>templates/index.html</code>.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-icon" aria-hidden="true">#</span>
+        <h2>CSS</h2>
+        <p>
+          <code>src/main/resources/static/css/style.css</code> is served from
+          <code>/static</code>. Edit it and reload the page.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-icon" aria-hidden="true">JS</span>
+        <h2>Vanilla JS</h2>
+        <p>
+          A persisted theme toggle and a live character counter: progressive
+          enhancement with no framework and no bundler.
+        </p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p>Served by <code th:text="${host}">hostname</code></p>
+      <p><a href="/health">/health</a> <span aria-hidden="true">&middot;</span> Spring Boot</p>
+    </div>
+  </footer>
+
+  <script src="/static/js/app.js" defer></script>
 </body>
 </html>

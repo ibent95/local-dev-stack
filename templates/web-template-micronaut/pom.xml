@@ -68,10 +68,14 @@
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
         <version>3.5.0</version>
-        <configuration>
+        <!-- Micronaut parent 3.10.x configures exec-plugin arguments for the
+             `exec` goal (including <classpath/>), which fails to bind to the
+             `java` goal's String[] arguments in 3.5.0. Override that inherited
+             configuration so only mainClass is used. -->
+        <configuration combine.self="override">
           <mainClass>com.example.micronaut.Application</mainClass>
         </configuration>
       </plugin>
     </plugins>
   </build>
-</project>
+</project>

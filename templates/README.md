@@ -327,7 +327,7 @@ The native `web-template-go`, `web-template-python`, `web-template-java` and
 <td>PHP — Webman (workerman)</td>
 <td>restart</td>
 <td>http://web-template-webman.test</td>
-<td>scaffolded</td>
+<td>included</td>
 </tr>
 <tr>
 <td>`web-template-codeigniter`</td>
@@ -345,24 +345,24 @@ The native `web-template-go`, `web-template-python`, `web-template-java` and
 </tr>
 <tr>
 <td>`web-template-micronaut`</td>
-<td>Java — Micronaut (views)</td>
+<td>Java - Micronaut (views)</td>
 <td>mn:run</td>
 <td>http://web-template-micronaut.test</td>
-<td>scaffolded</td>
+<td>included</td>
 </tr>
 <tr>
 <td>`web-template-quarkus`</td>
-<td>Java — Quarkus (Qute)</td>
+<td>Java - Quarkus (Qute)</td>
 <td>quarkus:dev</td>
 <td>http://web-template-quarkus.test</td>
-<td>scaffolded</td>
+<td>included</td>
 </tr>
 <tr>
 <td>`web-template-vaadin`</td>
-<td>Java — Vaadin (Flow, free core)</td>
+<td>Java - Vaadin (Flow, free core)</td>
 <td>spring-boot</td>
 <td>http://web-template-vaadin.test</td>
-<td>scaffolded</td>
+<td>included</td>
 </tr>
 <tr>
 <td>`web-template-angular`</td>

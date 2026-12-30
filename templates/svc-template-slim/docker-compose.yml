@@ -1,6 +1,5 @@
-# svc-template-slim — one container, supervisord runs php-fpm + nginx (global configs).
+# svc-template-slim - one container, supervisord runs php-fpm + nginx (global configs).
 # Requires the stack proxy: ./lds.sh up proxy   (needs the lds/php base)
-# Scaffold the framework into ./src first (see README).
 name: svc-template-slim
 
 services:
@@ -16,6 +15,7 @@ services:
       TZ: ${TZ:-Asia/Jakarta}
     volumes:
       - ./src:/var/www/html
+      - slim-vendor:/var/www/html/vendor
     expose:
       - "80"
     networks: [lds-network]
@@ -23,3 +23,6 @@ services:
 networks:
   lds-network:
     external: true
+
+volumes:
+  slim-vendor:

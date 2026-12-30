@@ -8,10 +8,18 @@ routed at `http://svc-template-slim.test`. Code is included in `src/`.
 ## Run
 
 ```bash
-../../scripts/run/up.sh proxy
+../../scripts/run/up.sh proxy     # once
 docker compose build
-docker compose run --rm app composer install   # once (creates src/vendor)
-docker compose up -d                            # http://svc-template-slim.test
+docker compose up -d              # http://svc-template-slim.test
+```
+
+The dev image installs Composer dependencies into a named `slim-vendor` volume
+(`src/` is bind-mounted for live edits). After changing `composer.json` or
+`composer.lock`, refresh the volume and restart:
+
+```bash
+docker compose run --rm app composer install
+docker compose restart app
 ```
 
 Edit `src/public/index.php`; add deps to `src/composer.json`.

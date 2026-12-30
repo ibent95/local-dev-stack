@@ -1,4 +1,4 @@
-# web-template-webman — single long-running service. Requires the stack proxy:
+# web-template-webman - single long-running service. Requires the stack proxy:
 #   ./lds.sh up proxy
 name: web-template-webman
 
@@ -14,7 +14,7 @@ services:
       VIRTUAL_PORT: "8787"
       TZ: ${TZ:-Asia/Jakarta}
     volumes:
-      - ./src:/app
+      - ./:/app
       - webman-vendor:/app/vendor
     expose:
       - "8787"
