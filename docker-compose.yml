@@ -663,7 +663,7 @@ services:
 
   # memcached_exporter - Prometheus metrics for Memcached (profile: memcached, all)
   memcached-exporter:
-    image: prom/memcached-exporter:v0.13.0
+    image: prom/memcached-exporter:v0.18.0
     container_name: lds-memcached-exporter
     profiles: [memcached, all]
     restart: *restart
