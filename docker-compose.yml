@@ -524,7 +524,7 @@ services:
 
   # postgres_exporter - Prometheus metrics for PostgreSQL (profile: postgres, all)
   postgres-exporter:
-    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
     container_name: lds-postgres-exporter
     profiles: [postgres, all]
     restart: *restart
